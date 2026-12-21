@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="mr" data-theme="light" data-display="desktop">
+<html lang="mr" data-theme="light" data-display="desktop" data-ultrapro="on">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -13,7 +13,7 @@
 <title>Pocket Munim Pro | पॉकेट मुनीम प्रो</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-canvas: #F7F5F0;
@@ -52,9 +52,9 @@
     --radius-sm: 10px;
     --radius-md: 14px;
     --radius-lg: 20px;
-    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-serif: 'Playfair Display', 'Noto Sans Devanagari', Georgia, serif;
-    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', 'Noto Sans Devanagari', sans-serif;
+    --font-serif: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Noto Sans Devanagari', sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   [data-theme="dark"] {
@@ -100,12 +100,20 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 15.5px;
-    line-height: 1.55;
+    line-height: 1.54;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     min-height: 100vh;
-    transition: background 0.22s var(--ease), color 0.22s var(--ease);
+    transition: background 0.24s var(--ease), color 0.24s var(--ease);
   }
   .num { font-variant-numeric: tabular-nums; }
-  .serif { font-family: var(--font-serif); }
+  .serif {
+    font-family: var(--font-serif);
+    letter-spacing: -0.024em;
+    font-weight: 700;
+  }
 
   /* Icons */
   svg.ico {
@@ -120,16 +128,23 @@
   /* App Shell: Desktop vs Mobile Display Modes */
   .app-shell { display: flex; min-height: 100vh; width: 100%; }
 
-  /* Desktop Mode */
+  /* Custom Ultra-Crisp Scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(180, 138, 62, 0.28); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(180, 138, 62, 0.52); }
+
+  /* Desktop Layout Mode */
   html[data-display="desktop"] .side-rail {
     width: 256px;
-    background: var(--bg-rail);
+    background: linear-gradient(180deg, #0B1120 0%, #0F172A 65%, #161822 100%);
     color: var(--rail-text);
     position: fixed; top: 0; left: 0; bottom: 0;
     display: flex; flex-direction: column;
     padding: 20px 14px;
-    border-right: 1px solid rgba(255,255,255,0.07);
+    border-right: 1px solid rgba(212, 175, 55, 0.16);
     z-index: 40;
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.16);
   }
   html[data-display="desktop"] .main-stage {
     margin-left: 256px;
@@ -141,10 +156,115 @@
     max-width: 1240px;
     width: 100%;
     margin: 0 auto;
-    padding: 22px 28px 60px;
+    padding: 22px 28px 64px;
   }
   html[data-display="desktop"] .mobile-dock { display: none; }
   html[data-display="desktop"] .desktop-quick-actions { display: flex; gap: 10px; }
+
+  /* Ultra Pro Display Enhancement Engine (Apple-grade vibrancy, specular rim lighting & micro-contrast on BOTH Mobile & Desktop) */
+  html[data-ultrapro="on"] .topbar {
+    backdrop-filter: saturate(190%) blur(24px);
+    -webkit-backdrop-filter: saturate(190%) blur(24px);
+    border-bottom: 1px solid var(--gold-border);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  }
+  html[data-ultrapro="on"] .card {
+    border: 1px solid rgba(180, 138, 62, 0.24);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  html[data-ultrapro="on"][data-theme="dark"] .card {
+    background: linear-gradient(180deg, #171E2C 0%, #121722 100%);
+    border: 1px solid rgba(212, 175, 55, 0.24);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  html[data-ultrapro="on"] .hero-card {
+    border: 1px solid rgba(229, 193, 88, 0.45);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  html[data-ultrapro="on"] .hero-stat-box {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  html[data-ultrapro="on"] .squircle {
+    border-radius: 13px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 3px 10px rgba(154, 114, 40, 0.10);
+  }
+  html[data-ultrapro="on"][data-theme="dark"] .squircle {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  html[data-ultrapro="on"] .pill-btn {
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  html[data-ultrapro="on"][data-theme="dark"] .pill-btn {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  html[data-ultrapro="on"] .btn-gold {
+    background: linear-gradient(180deg, #C79B42 0%, #9A7228 100%);
+    box-shadow: 0 6px 18px rgba(154, 114, 40, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  html[data-ultrapro="on"] .mobile-dock {
+    backdrop-filter: saturate(190%) blur(24px);
+    -webkit-backdrop-filter: saturate(190%) blur(24px);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  html[data-ultrapro="on"] .modal-box {
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  html[data-ultrapro="on"] .lock-card {
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+  html[data-ultrapro="on"][data-theme="dark"] .lock-card {
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+
+  /* Refresh Spin Animation */
+  @keyframes spinOnce {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .spin-refresh { animation: spinOnce 0.55s var(--ease); }
+
+  /* Persistent Corner Version Badge */
+  .corner-version {
+    position: fixed;
+    right: 14px;
+    bottom: 12px;
+    z-index: 110;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 99px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--gold-border);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.18s var(--ease);
+  }
+  .corner-version:hover {
+    border-color: var(--gold-primary);
+    color: var(--gold-primary);
+    transform: translateY(-1px);
+  }
+  .corner-version .ver-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold-primary);
+    box-shadow: 0 0 8px var(--gold-bright);
+  }
+  html[data-display="mobile"] .corner-version {
+    bottom: 84px;
+    right: 14px;
+  }
 
   /* Mobile Mode */
   html[data-display="mobile"] body { background: #1E2430; }
@@ -568,6 +688,7 @@
 <body>
 
 <div id="toast" class="toast"></div>
+<div id="corner-version-badge" class="corner-version num" onclick="registerSecretTap()" title="Pocket Munim Pro Version"><span class="ver-dot"></span><span>v4.4 • ULTRA PRO</span></div>
 
 <!-- Lightbox -->
 <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
@@ -620,12 +741,16 @@
       <button class="key-btn num" onclick="pressPin('7')">7</button>
       <button class="key-btn num" onclick="pressPin('8')">8</button>
       <button class="key-btn num" onclick="pressPin('9')">9</button>
-      <button class="key-btn" style="font-size:12.5px;font-weight:600;" onclick="toggleLang()">मराठी / EN</button>
+      <button class="key-btn" style="font-size:12px;font-weight:600;" onclick="toggleLang()">मराठी/EN</button>
       <button class="key-btn num" onclick="pressPin('0')">0</button>
       <button class="key-btn" onclick="backPin()">⌫</button>
     </div>
-    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-hairline);font-size:11px;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;" id="pin-footer-note">
-      End-to-End Local Vault • Private Session
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <span style="font-size:10.5px;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;" id="pin-footer-note">SECURE LOCAL VAULT</span>
+      <button type="button" class="pill-btn" style="min-height:30px;padding:4px 10px;font-size:11.5px;" onclick="reloadAppPanel(this)">
+        <svg class="ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span id="pin-reload-lbl">Reload</span>
+      </button>
     </div>
   </div>
 </div>
@@ -689,8 +814,8 @@
           </button>
         </div>
 
-        <!-- Display Mode Switcher: Mobile vs Desktop -->
-        <div class="seg-toggle" title="Display Mode">
+        <!-- Layout Switcher: Mobile vs Desktop -->
+        <div class="seg-toggle" title="Screen Layout">
           <button id="disp-mobile-btn" onclick="setDisplayMode('mobile')">
             <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
             <span id="lbl-disp-mob">Mobile</span>
@@ -700,6 +825,18 @@
             <span id="lbl-disp-desk">Desktop</span>
           </button>
         </div>
+
+        <!-- Ultra Pro Display Enhancement Toggle (Works on Mobile & Desktop) -->
+        <button class="pill-btn gold" onclick="toggleUltraPro()" id="ultrapro-pill" title="Ultra Pro Display Enhancement">
+          <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="lbl-disp-ultra">Ultra Pro</span>
+        </button>
+
+        <!-- Reload Button with Refresh Symbol Attached -->
+        <button class="pill-btn" onclick="reloadAppPanel(this)" id="reload-pill" title="Reload & Sync">
+          <svg class="ico" id="reload-ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span id="lbl-reload-btn">Reload</span>
+        </button>
 
         <!-- Language Switcher -->
         <button class="pill-btn gold" onclick="toggleLang()" id="lang-pill">मराठी / EN</button>
@@ -867,6 +1004,7 @@ function createDefaultState() {
     lang: 'mr',
     theme: 'light',
     displayMode: window.innerWidth >= 900 ? 'desktop' : 'mobile',
+    ultraPro: true,
     pinEnabled: true,
     pin: '1234',
     voiceLang: 'mr-IN',
@@ -1395,27 +1533,72 @@ function copyDevKey() {
   }
 }
 
-/* Theme, Display Mode, Language */
+/* Theme, Display Mode, Reload & Language */
+let _lastReloadTap = 0;
+function reloadAppPanel(btnEl) {
+  const ico = btnEl ? btnEl.querySelector('svg') : document.getElementById('reload-ico');
+  if (ico) {
+    ico.classList.remove('spin-refresh');
+    void ico.offsetWidth;
+    ico.classList.add('spin-refresh');
+  }
+  const now = Date.now();
+  const isDoubleTap = (now - _lastReloadTap) < 1600;
+  _lastReloadTap = now;
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (reg) reg.update().catch(() => {});
+    }).catch(() => {});
+  }
+
+  if (isDoubleTap) {
+    showToast(L('संपूर्ण ॲप रीलोड होत आहे...', 'Hard reloading app...'));
+    setTimeout(() => location.reload(), 260);
+    return;
+  }
+
+  userRegistry = loadUserRegistry();
+  state = loadStateForUser(userRegistry.activeUserId);
+  checkLocks();
+  renderAll();
+  showToast(L('डेटा रिफ्रेश झाला! (पूर्ण रीलोडसाठी पुन्हा टॅप करा)', 'Panel refreshed! (Tap again for full page reload)'));
+}
+
 function applyShellPrefs() {
+  if (state.displayMode === 'ultrapro') state.displayMode = window.innerWidth >= 900 ? 'desktop' : 'mobile';
+  const isUltra = state.ultraPro !== false;
   document.documentElement.setAttribute('data-theme', state.theme);
   document.documentElement.setAttribute('data-display', state.displayMode);
+  document.documentElement.setAttribute('data-ultrapro', isUltra ? 'on' : 'off');
   document.documentElement.lang = state.lang;
   document.getElementById('disp-mobile-btn').classList.toggle('active', state.displayMode === 'mobile');
   document.getElementById('disp-desktop-btn').classList.toggle('active', state.displayMode === 'desktop');
+  const ultraPill = document.getElementById('ultrapro-pill');
+  if (ultraPill) ultraPill.classList.toggle('gold', isUltra);
   document.getElementById('lbl-disp-mob').textContent = L('मोबाईल', 'Mobile');
   document.getElementById('lbl-disp-desk').textContent = L('डेस्कटॉप', 'Desktop');
+  const ultraLbl = document.getElementById('lbl-disp-ultra');
+  if (ultraLbl) ultraLbl.textContent = isUltra ? L('अल्ट्रा प्रो ✓', 'Ultra Pro ✓') : L('स्टँडर्ड', 'Standard');
+  const reloadLbl = document.getElementById('lbl-reload-btn');
+  if (reloadLbl) reloadLbl.textContent = L('रीलोड', 'Reload');
+  const pinReloadLbl = document.getElementById('pin-reload-lbl');
+  if (pinReloadLbl) pinReloadLbl.textContent = L('रीलोड', 'Reload');
   document.getElementById('lang-pill').textContent = state.lang === 'mr' ? 'मराठी → EN' : 'EN → मराठी';
   document.getElementById('top-in-lbl').textContent = L('+ पैसे आले', '+ Money In');
   document.getElementById('top-out-lbl').textContent = L('- पैसे गेले', '- Money Out');
   document.getElementById('dock-in-lbl').textContent = L('+ पैसे आले', '+ Money In');
   document.getElementById('dock-out-lbl').textContent = L('- पैसे गेले', '- Money Out');
-  document.getElementById('rail-tier').textContent = L('प्रो ट्रेझरी', 'PRO TREASURY');
   document.getElementById('rail-biz-name').textContent = L(state.profile.bizMr, state.profile.bizEn);
   document.getElementById('rail-biz-loc').textContent = `${L(state.profile.shopMr, state.profile.shopEn)} • ${L(state.profile.homeMr, state.profile.homeEn)}`;
   document.getElementById('rail-close-day').textContent = L('आजचा हिशोब बंद', 'Close Today');
   document.getElementById('rail-close-month').textContent = L('मासिक हिशोब बंद', 'Monthly Closing');
   const activeMeta = getActiveUserMeta();
-  document.getElementById('rail-tier').textContent = L('कॉर्पोरेट ट्रेझरी', 'CORPORATE SUITE');
+  document.getElementById('rail-tier').textContent = isUltra ? L('अल्ट्रा प्रो डिस्प्ले', 'ULTRA PRO DISPLAY') : L('कॉर्पोरेट ट्रेझरी', 'CORPORATE SUITE');
+  const cornerBadge = document.getElementById('corner-version-badge');
+  if (cornerBadge) {
+    cornerBadge.innerHTML = `<span class="ver-dot"></span><span>v4.4 • ${isUltra ? 'ULTRA PRO' : 'PRO'}</span>`;
+  }
   const pillLbl = document.getElementById('active-user-pill-lbl');
   if (pillLbl) {
     pillLbl.textContent = L('लॉक करा', 'Lock');
@@ -1432,6 +1615,13 @@ function applyShellPrefs() {
   }
 }
 
+function toggleUltraPro() {
+  state.ultraPro = state.ultraPro === false ? true : false;
+  saveState();
+  applyShellPrefs();
+  showToast(state.ultraPro ? L('अल्ट्रा प्रो डिस्प्ले एन्हांसमेंट सुरू', 'Ultra Pro Display Enhancements Enabled') : L('स्टँडर्ड डिस्प्ले मोड', 'Standard Display Mode'));
+}
+
 function toggleLang() {
   state.lang = state.lang === 'mr' ? 'en' : 'mr';
   saveState();
@@ -1446,7 +1636,7 @@ function setDisplayMode(mode) {
   state.displayMode = mode;
   saveState();
   applyShellPrefs();
-  showToast(mode === 'mobile' ? L('मोबाईल व्ह्यू सक्रिय', 'Mobile Mode Active') : L('डेस्कटॉप प्रो व्ह्यू सक्रिय', 'Desktop Pro Mode Active'));
+  showToast(mode === 'mobile' ? L('मोबाईल व्ह्यू सक्रिय', 'Mobile Mode Active') : L('डेस्कटॉप व्ह्यू सक्रिय', 'Desktop Mode Active'));
 }
 
 /* Core Financial Calculations */
@@ -3591,7 +3781,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.2 Corporate</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.4 Ultra Pro</span>
         </div>
       </div>
     </div>
