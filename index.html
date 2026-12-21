@@ -1983,8 +1983,7 @@ function renderShop() {
         <div class="card">
           <div style="font-weight:700;margin-bottom:10px;">${L('दागिन्यांची यादी (नवीन जोडा किंवा काढा)', 'Ornament Presets Catalog')}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            <input id="new-orn-mr" class="input" style="max-width:210px;" placeholder="मराठी नाव (उदा. बाजूबंद)" />
-            <input id="new-orn-en" class="input" style="max-width:210px;" placeholder="English Name (e.g. Armlet)" />
+            <input id="new-orn-name" class="input" style="max-width:260px;" placeholder="${L('दागिन्याचे नाव (उदा. बाजूबंद)', 'Ornament Name (e.g. Armlet)')}" />
             <button class="btn btn-gold btn-sm" onclick="addOrnamentPreset()">+ ${L('जोडा', 'Add')}</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -2002,10 +2001,9 @@ function renderShop() {
 }
 
 function addOrnamentPreset() {
-  const mr = document.getElementById('new-orn-mr').value.trim();
-  const en = document.getElementById('new-orn-en').value.trim();
-  if (!mr && !en) return;
-  state.ornaments.push({ id: uid('orn'), mr: mr || en, en: en || mr });
+  const val = document.getElementById('new-orn-name').value.trim();
+  if (!val) return;
+  state.ornaments.push({ id: uid('orn'), mr: val, en: val });
   saveState();
   renderAll();
   showToast(L('दागिना यादीत जोडला!', 'Ornament added to catalog!'));
@@ -2703,22 +2701,20 @@ function renderFleet() {
         <div class="bento-grid">
           <div class="card">
             <div style="font-weight:700;margin-bottom:10px;">${L('कामगार प्रकार (Worker Types)', 'Worker Role Categories')}</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-              <input id="wt-mr" class="input" style="max-width:170px;" placeholder="मराठी पद (उदा. मुनीम)" />
-              <input id="wt-en" class="input" style="max-width:170px;" placeholder="English Role" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+              <input id="wt-name" class="input" style="max-width:220px;" placeholder="${L('कामगार पद (उदा. मुनीम)', 'Worker Role (e.g. Clerk)')}" />
               <label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" id="wt-farm" /> ${L('शेती संलग्न', 'Farm Linked')}</label>
               <button class="btn btn-gold btn-sm" onclick="addWorkerType()">+ ${L('जोडा', 'Add')}</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              ${state.workerTypes.map(t => `<span class="badge badge-gold">${L(t.mr, t.en)} ${t.isFarm ? '• Farm' : ''}</span>`).join('')}
+              ${state.workerTypes.map(t => `<span class="badge badge-gold">${escHtml(L(t.mr, t.en))} ${t.isFarm ? '• ' + L('शेती', 'Farm') : ''}</span>`).join('')}
             </div>
           </div>
 
           <div class="card">
             <div style="font-weight:700;margin-bottom:10px;">${L('वाहन प्रकार (Vehicle Types)', 'Vehicle Categories')}</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-              <input id="vt-mr" class="input" style="max-width:170px;" placeholder="मराठी प्रकार (उदा. पिकअप)" />
-              <input id="vt-en" class="input" style="max-width:170px;" placeholder="English Type" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+              <input id="vt-name" class="input" style="max-width:220px;" placeholder="${L('वाहन प्रकार (उदा. पिकअप)', 'Vehicle Type (e.g. Pickup)')}" />
               <button class="btn btn-gold btn-sm" onclick="addVehicleType()">+ ${L('जोडा', 'Add')}</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -2732,19 +2728,17 @@ function renderFleet() {
 }
 
 function addWorkerType() {
-  const mr = document.getElementById('wt-mr').value.trim();
-  const en = document.getElementById('wt-en').value.trim();
-  if (!mr && !en) return;
-  state.workerTypes.push({ id: uid('wt'), mr: mr || en, en: en || mr, isFarm: document.getElementById('wt-farm').checked });
+  const val = document.getElementById('wt-name').value.trim();
+  if (!val) return;
+  state.workerTypes.push({ id: uid('wt'), mr: val, en: val, isFarm: document.getElementById('wt-farm').checked });
   saveState();
   renderAll();
   showToast(L('कामगार प्रकार जोडला!', 'Worker type added!'));
 }
 function addVehicleType() {
-  const mr = document.getElementById('vt-mr').value.trim();
-  const en = document.getElementById('vt-en').value.trim();
-  if (!mr && !en) return;
-  state.vehicleTypes.push({ id: uid('vt'), mr: mr || en, en: en || mr, unitMr: 'लिटर', unitEn: 'Liters' });
+  const val = document.getElementById('vt-name').value.trim();
+  if (!val) return;
+  state.vehicleTypes.push({ id: uid('vt'), mr: val, en: val, unitMr: 'लिटर', unitEn: 'Liters' });
   saveState();
   renderAll();
   showToast(L('वाहन प्रकार जोडला!', 'Vehicle type added!'));
@@ -3416,8 +3410,7 @@ function openCreateOrEditUserModal(userId) {
       <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
     </div>
     <div class="form-grid">
-      <div class="field"><label>${L('वापरकर्त्याचे नाव (मराठी)', 'User Name (Marathi)')}</label><input id="mu-name-mr" class="input" value="${escHtml(existing ? existing.nameMr : '')}" placeholder="${L('उदा. शाखा व्यवस्थापक 2', 'e.g. Manager 2')}" /></div>
-      <div class="field"><label>${L('वापरकर्त्याचे नाव (English)', 'User Name (English)')}</label><input id="mu-name-en" class="input" value="${escHtml(existing ? existing.nameEn : '')}" placeholder="e.g. Branch Manager 2" /></div>
+      <div class="field"><label>${L('वापरकर्त्याचे नाव', 'Account Holder Name')}</label><input id="mu-name" class="input" value="${escHtml(existing ? L(existing.nameMr, existing.nameEn) : '')}" placeholder="${L('उदा. शाखा व्यवस्थापक 2', 'e.g. Branch Manager 2')}" /></div>
       <div class="field"><label>${L('4-अंकी लॉगिन पिन (PIN)', '4-Digit Login PIN')}</label><input id="mu-pin" maxlength="4" class="input num" value="${escHtml(existing ? existing.pin : '3333')}" /></div>
       ${!existing ? `<div class="field"><label>${L('प्रारंभिक रोख शिल्लक (₹)', 'Initial Opening Cash (₹)')}</label><input id="mu-open" type="number" class="input num" value="0" /></div>` : ''}
     </div>
@@ -3437,10 +3430,9 @@ function toggleAdminPinVis(userId) {
 }
 
 function saveUserAccount(userId) {
-  const mr = document.getElementById('mu-name-mr').value.trim();
-  const en = document.getElementById('mu-name-en').value.trim();
+  const name = document.getElementById('mu-name').value.trim();
   const pin = document.getElementById('mu-pin').value.trim();
-  if (!mr && !en) { showToast(L('कृपया वापरकर्त्याचे नाव टाका', 'Please enter a user name')); return; }
+  if (!name) { showToast(L('कृपया वापरकर्त्याचे नाव टाका', 'Please enter a user name')); return; }
   if (!/^\d{4}$/.test(pin)) { showToast(L('4 अंकी नंबर पिन टाका', 'Enter a valid 4-digit PIN')); return; }
   if (userRegistry.users.some(x => x.id !== userId && String(x.pin) === pin)) {
     showToast(L('हा पिन दुसऱ्या खात्यासाठी वापरला आहे. वेगळा 4-अंकी पिन निवडा.', 'PIN already assigned to another account. Choose a unique 4-digit PIN.'));
@@ -3450,8 +3442,8 @@ function saveUserAccount(userId) {
   if (userId) {
     const u = userRegistry.users.find(x => x.id === userId);
     if (u) {
-      u.nameMr = mr || en;
-      u.nameEn = en || mr;
+      u.nameMr = name;
+      u.nameEn = name;
       u.pin = pin;
       saveUserRegistry();
       if (u.id === userRegistry.activeUserId) {
@@ -3553,16 +3545,11 @@ function renderSettings() {
       <div class="card">
         <div class="micro-label" style="margin-bottom:10px;">${L('व्यवसाय आणि परिवार प्रोफाइल (संपादित करा)', 'BUSINESS & FAMILY PROFILE')}</div>
         <div class="form-grid">
-          <div class="field"><label>${L('व्यवसाय नाव (मराठी)', 'Business Name (Marathi)')}</label><input id="st-biz-mr" class="input" value="${escHtml(state.profile.bizMr)}" /></div>
-          <div class="field"><label>${L('व्यवसाय नाव (English)', 'Business Name (English)')}</label><input id="st-biz-en" class="input" value="${escHtml(state.profile.bizEn)}" /></div>
-          <div class="field"><label>${L('दुकानाचे ठिकाण (मराठी)', 'Shop Location (Marathi)')}</label><input id="st-shop-mr" class="input" value="${escHtml(state.profile.shopMr)}" /></div>
-          <div class="field"><label>${L('दुकानाचे ठिकाण (English)', 'Shop Location (English)')}</label><input id="st-shop-en" class="input" value="${escHtml(state.profile.shopEn)}" /></div>
-          <div class="field"><label>${L('निवासस्थान शहर (मराठी)', 'Home City (Marathi)')}</label><input id="st-home-mr" class="input" value="${escHtml(state.profile.homeMr)}" /></div>
-          <div class="field"><label>${L('निवासस्थान शहर (English)', 'Home City (English)')}</label><input id="st-home-en" class="input" value="${escHtml(state.profile.homeEn)}" /></div>
-          <div class="field"><label>${L('मूल 1 नाव (मराठी / EN)', 'Child 1 Name (Marathi)')}</label><input id="st-c1-mr" class="input" value="${escHtml(state.profile.child1Mr)}" /></div>
-          <div class="field"><label>${L('मूल 1 नाव (English)', 'Child 1 Name (English)')}</label><input id="st-c1-en" class="input" value="${escHtml(state.profile.child1En)}" /></div>
-          <div class="field"><label>${L('मूल 2 नाव (मराठी)', 'Child 2 Name (Marathi)')}</label><input id="st-c2-mr" class="input" value="${escHtml(state.profile.child2Mr)}" /></div>
-          <div class="field"><label>${L('मूल 2 नाव (English)', 'Child 2 Name (English)')}</label><input id="st-c2-en" class="input" value="${escHtml(state.profile.child2En)}" /></div>
+          <div class="field"><label>${L('व्यवसाय / खाते नाव', 'Business / Account Name')}</label><input id="st-biz" class="input" value="${escHtml(L(state.profile.bizMr, state.profile.bizEn))}" /></div>
+          <div class="field"><label>${L('दुकानाचे ठिकाण', 'Shop Location')}</label><input id="st-shop" class="input" value="${escHtml(L(state.profile.shopMr, state.profile.shopEn))}" /></div>
+          <div class="field"><label>${L('निवासस्थान शहर', 'Home City')}</label><input id="st-home" class="input" value="${escHtml(L(state.profile.homeMr, state.profile.homeEn))}" /></div>
+          <div class="field"><label>${L('मूल 1 नाव', 'Child 1 Name')}</label><input id="st-c1" class="input" value="${escHtml(L(state.profile.child1Mr, state.profile.child1En))}" /></div>
+          <div class="field"><label>${L('मूल 2 नाव', 'Child 2 Name')}</label><input id="st-c2" class="input" value="${escHtml(L(state.profile.child2Mr, state.profile.child2En))}" /></div>
           <div class="field"><label>${L('प्रारंभिक रोख शिल्लक (Opening Cash ₹)', 'Opening Cash Drawer Balance (₹)')}</label><input id="st-open-cash" type="number" class="input num" value="${Number(state.openingCashBalance || 0)}" /></div>
         </div>
         <button class="btn btn-gold" style="margin-top:14px;" onclick="saveProfileSettings()">${L('प्रोफाइल जतन करा', 'Save Profile')}</button>
@@ -3604,7 +3591,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.1 Corporate</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.2 Corporate</span>
         </div>
       </div>
     </div>
@@ -3612,16 +3599,16 @@ function renderSettings() {
 }
 
 function saveProfileSettings() {
-  state.profile.bizMr = document.getElementById('st-biz-mr').value.trim() || state.profile.bizMr;
-  state.profile.bizEn = document.getElementById('st-biz-en').value.trim() || state.profile.bizEn;
-  state.profile.shopMr = document.getElementById('st-shop-mr').value.trim() || state.profile.shopMr;
-  state.profile.shopEn = document.getElementById('st-shop-en').value.trim() || state.profile.shopEn;
-  state.profile.homeMr = document.getElementById('st-home-mr').value.trim() || state.profile.homeMr;
-  state.profile.homeEn = document.getElementById('st-home-en').value.trim() || state.profile.homeEn;
-  state.profile.child1Mr = document.getElementById('st-c1-mr').value.trim() || state.profile.child1Mr;
-  state.profile.child1En = document.getElementById('st-c1-en').value.trim() || state.profile.child1En;
-  state.profile.child2Mr = document.getElementById('st-c2-mr').value.trim() || state.profile.child2Mr;
-  state.profile.child2En = document.getElementById('st-c2-en').value.trim() || state.profile.child2En;
+  const biz = document.getElementById('st-biz').value.trim();
+  const shop = document.getElementById('st-shop').value.trim();
+  const home = document.getElementById('st-home').value.trim();
+  const c1 = document.getElementById('st-c1').value.trim();
+  const c2 = document.getElementById('st-c2').value.trim();
+  if (biz) { state.profile.bizMr = biz; state.profile.bizEn = biz; }
+  if (shop) { state.profile.shopMr = shop; state.profile.shopEn = shop; }
+  if (home) { state.profile.homeMr = home; state.profile.homeEn = home; }
+  if (c1) { state.profile.child1Mr = c1; state.profile.child1En = c1; }
+  if (c2) { state.profile.child2Mr = c2; state.profile.child2En = c2; }
   const oc = parseFloat(document.getElementById('st-open-cash')?.value);
   if (isFinite(oc)) state.openingCashBalance = oc;
   saveState();
