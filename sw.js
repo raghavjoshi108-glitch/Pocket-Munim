@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v34';
+const CACHE_VERSION = 'v35';
 const APP_CACHE = `pocket-munim-app-${CACHE_VERSION}`;
 const FONT_CACHE = `pocket-munim-fonts-${CACHE_VERSION}`;
 const CORE_ASSETS = [

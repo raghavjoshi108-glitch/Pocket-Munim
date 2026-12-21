@@ -1,12 +1,11 @@
-# Pocket Munim Pro (पॉकेट मुनीम प्रो) — Multi-User Edition
+# Pocket Munim Pro (पॉकेट मुनीम प्रो)
 
-Offline-first bilingual (**Marathi / English**) multi-user business & family finance PWA with a central **Administrator** console and completely isolated ledgers for each user account.
+Corporate offline-first bilingual (**Marathi / English**) enterprise & family treasury PWA with isolated multi-account workspaces.
 
-## Key Capabilities
-- **Multi-User Accounts + Single Administrator:** Each user signs in with their own 4-digit PIN and isolated Cash Drawer, Gold Shop, Girvi Pledges, Farm, Fleet & Staff, Home & Kids, and Vault records.
-- **Administrator Control Panel:** Create, edit, suspend, or delete user accounts, reset user PINs, inspect individual user ledgers, view consolidated treasury totals across all accounts, and export/restore Master Multi-User JSON backups.
-- **Dual Display & Theme Modes:** 1-tap Mobile / Desktop view toggle and Porcelain Light / Obsidian Pro Dark theme.
+## Features
+- **Discreet PIN-Routed Multi-Account Access:** Each user signs in using their unique 4-digit security PIN directly into their own isolated ledger—without exposing account directories or role structures on the sign-in screen.
+- **Complete Treasury & Operations Suite:** Gold Shop & Ornament Order Book, Gold Pledge (Girvi) with duration & no-interest options, Agriculture / Farm operations, Vehicles & Staff payroll, Home & Kids tracking, Bank CSV Importer, Document Vault, and A4 Print-to-PDF Day/Monthly Closing.
+- **Corporate Pro Display UX:** 1-tap Mobile / Desktop view switcher and Executive Porcelain Light / Obsidian Pro Dark theme.
 
-## First-Time Sign-In
-- **Administrator Account:** Default PIN `1234`
-- **Sample User 2 Account:** Default PIN `2222` (editable or removable in the Administrator Panel)
+## Deployment
+Upload the repository contents to GitHub Pages, Netlify Drop, Vercel, or Cloudflare Pages over HTTPS and select **Install App** / **Add to Home Screen** on your device.

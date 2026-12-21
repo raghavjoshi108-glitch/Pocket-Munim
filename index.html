@@ -592,23 +592,24 @@
   </div>
 </div>
 
-<!-- Multi-User Account & 4-Digit PIN Lock Overlay -->
+<!-- Discreet Corporate Executive Vault PIN Lock Overlay (No visible user list or roles) -->
 <div id="pin-lock" class="lock-overlay" style="display:none;overflow-y:auto;">
-  <div class="lock-card" style="max-width:430px;">
-    <div class="squircle" style="width:52px;height:52px;margin:0 auto 10px;">
-      <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  <div class="lock-card" style="max-width:400px;padding:32px 26px;border:1px solid var(--gold-border);">
+    <div style="width:62px;height:62px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(145deg,#0F172A,#1E293B);border:1.5px solid #D4AF37;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(15,23,42,0.22);">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+        <polygon points="20,4 23.5,7.5 20,11 16.5,7.5" fill="#D4AF37"/>
+        <path d="M9 31V16H15.5C18 16 19.5 17.4 19.5 19.6C19.5 21.8 18 23.2 15.5 23.2H9" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22.5 31V16L27.5 24.5L32.5 16V31" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </div>
-    <div class="micro-label" id="pin-brand-kicker">POCKET MUNIM PRO • MULTI-USER</div>
-    <h2 class="serif" style="margin:4px 0 4px;font-size:22px;" id="pin-title">Select Account & Enter PIN</h2>
-    <p style="color:var(--text-muted);font-size:12.5px;margin:0 0 12px;" id="pin-sub">Admin Default PIN: 1234 • User 2 PIN: 2222</p>
+    <div class="micro-label" id="pin-brand-kicker" style="color:var(--gold-primary);letter-spacing:0.14em;">EXECUTIVE TREASURY PORTAL</div>
+    <h2 class="serif" style="margin:6px 0 4px;font-size:23px;letter-spacing:-0.01em;" id="pin-title">Authorized Access</h2>
+    <p style="color:var(--text-muted);font-size:13px;margin:0 0 18px;" id="pin-sub">Enter your personal 4-digit security PIN</p>
 
-    <!-- User Account Switcher Pills -->
-    <div id="login-user-list" style="display:flex;flex-direction:column;gap:7px;max-height:165px;overflow-y:auto;margin-bottom:12px;text-align:left;"></div>
-
-    <div class="pin-dots" id="pin-dots" style="margin:12px 0 14px;">
+    <div class="pin-dots" id="pin-dots" style="margin:14px 0 16px;">
       <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
     </div>
-    <div id="pin-err" style="color:var(--red);font-size:12.5px;font-weight:600;min-height:18px;margin-bottom:8px;"></div>
+    <div id="pin-err" style="color:var(--red);font-size:12.5px;font-weight:600;min-height:18px;margin-bottom:10px;"></div>
     <div class="keypad">
       <button class="key-btn num" onclick="pressPin('1')">1</button>
       <button class="key-btn num" onclick="pressPin('2')">2</button>
@@ -619,9 +620,12 @@
       <button class="key-btn num" onclick="pressPin('7')">7</button>
       <button class="key-btn num" onclick="pressPin('8')">8</button>
       <button class="key-btn num" onclick="pressPin('9')">9</button>
-      <button class="key-btn" style="font-size:13px;" onclick="toggleLang()">मराठी/EN</button>
+      <button class="key-btn" style="font-size:12.5px;font-weight:600;" onclick="toggleLang()">मराठी / EN</button>
       <button class="key-btn num" onclick="pressPin('0')">0</button>
       <button class="key-btn" onclick="backPin()">⌫</button>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-hairline);font-size:11px;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;" id="pin-footer-note">
+      End-to-End Local Vault • Private Session
     </div>
   </div>
 </div>
@@ -631,9 +635,17 @@
   <!-- Desktop Left Obsidian Navigation Rail -->
   <aside class="side-rail">
     <div class="rail-brand">
-      <div class="rail-badge">
-        <svg class="ico" style="width:13px;height:13px;" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span id="rail-tier">PRO TREASURY</span>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.4);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="22" height="22" viewBox="0 0 40 40" fill="none">
+            <polygon points="20,4 23.5,7.5 20,11 16.5,7.5" fill="#D4AF37"/>
+            <path d="M9 31V16H15.5C18 16 19.5 17.4 19.5 19.6C19.5 21.8 18 23.2 15.5 23.2H9" stroke="#D4AF37" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22.5 31V16L27.5 24.5L32.5 16V31" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="rail-badge" style="margin-bottom:0;">
+          <span id="rail-tier">CORPORATE SUITE</span>
+        </div>
       </div>
       <div class="rail-title" id="rail-biz-name">Pocket Munim</div>
       <div class="rail-sub" id="rail-biz-loc">Main Branch • Home</div>
@@ -697,10 +709,10 @@
           <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
 
-        <!-- Active User & Lock/Switch Account Trigger -->
-        <button class="pill-btn" onclick="lockAndSwitchUser()" id="user-switch-pill" title="Switch Account / Lock">
-          <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span id="active-user-pill-lbl">Admin</span>
+        <!-- Discreet Corporate Session Lock / Sign Out Trigger -->
+        <button class="pill-btn" onclick="lockAndSwitchUser()" id="user-switch-pill" title="Lock Session">
+          <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="active-user-pill-lbl">Lock</span>
         </button>
 
         <!-- Settings Trigger -->
@@ -1196,50 +1208,11 @@ function getLicenseStatus() {
   return { valid: daysLeft >= 0, daysLeft, expiryDate };
 }
 
-function renderLoginUserSelector() {
-  const listEl = document.getElementById('login-user-list');
-  if (!listEl) return;
-  const activeMeta = getActiveUserMeta();
-  listEl.innerHTML = userRegistry.users.map(u => {
-    const selected = u.id === activeMeta.id;
-    const isAdm = u.role === 'admin';
-    return `
-      <button type="button" onclick="selectLoginUser('${u.id}')" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1.5px solid ${selected ? 'var(--gold-primary)' : 'var(--border-hairline)'};background:${selected ? 'var(--gold-soft)' : 'var(--bg-elevated)'};color:var(--text-primary);cursor:pointer;font-family:inherit;width:100%;">
-        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-          <div class="squircle" style="width:32px;height:32px;border-radius:9px;">
-            <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </div>
-          <div style="min-width:0;">
-            <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(L(u.nameMr, u.nameEn))}</div>
-            <div style="font-size:11px;color:var(--text-muted);">${u.active === false ? L('खाते स्थगित (Suspended)', 'Account Suspended') : (isAdm ? L('सर्व अधिकार (Admin)', 'Full System Control') : L('स्वतंत्र वैयक्तिक खाते', 'Isolated Personal Ledger'))}</div>
-          </div>
-        </div>
-        <span class="badge ${isAdm ? 'badge-gold' : 'badge-neutral'}">${isAdm ? L('प्रशासक', 'ADMIN') : L('वापरकर्ता', 'USER')}</span>
-      </button>
-    `;
-  }).join('');
-}
-
-function selectLoginUser(userId) {
-  const u = userRegistry.users.find(x => x.id === userId);
-  if (!u) return;
-  if (u.active === false) {
-    document.getElementById('pin-err').textContent = L('हे खाते प्रशासकाने स्थगित केले आहे.', 'This account is suspended by the Administrator.');
-    return;
-  }
-  userRegistry.activeUserId = u.id;
-  saveUserRegistry();
-  state = loadStateForUser(u.id);
-  pinBuffer = '';
-  document.getElementById('pin-err').textContent = '';
-  updatePinDots();
-  checkLocks();
-}
-
 function lockAndSwitchUser() {
   adminImpersonatingFromId = null;
   unlocked = false;
   pinBuffer = '';
+  currentRoute = 'home';
   updatePinDots();
   checkLocks();
 }
@@ -1262,7 +1235,7 @@ function returnToAdminAccount() {
   state = loadStateForUser(userRegistry.activeUserId);
   currentRoute = 'admin';
   renderAll();
-  showToast(L('प्रशासक खात्यात परत आलात', 'Returned to Administrator account'));
+  showToast(L('मुख्य कार्यक्षेत्रात परत आलात', 'Returned to primary workspace'));
 }
 
 function checkLocks() {
@@ -1283,10 +1256,11 @@ function checkLocks() {
   const mustPin = (state.pinEnabled || activeMeta.role === 'admin' || userRegistry.users.length > 1) && !unlocked;
   if (mustPin) {
     pinEl.style.display = 'flex';
-    renderLoginUserSelector();
-    document.getElementById('pin-brand-kicker').textContent = L('पॉकेट मुनीम प्रो • बहु-वापरकर्ता', 'POCKET MUNIM PRO • MULTI-USER');
-    document.getElementById('pin-title').textContent = `${L(activeMeta.nameMr, activeMeta.nameEn)} — ${L('4-अंकी पिन', '4-Digit PIN')}`;
-    document.getElementById('pin-sub').textContent = L('खाते निवडा आणि वैयक्तिक पिन टाका (Admin: 1234)', 'Select account & enter its 4-digit PIN (Admin: 1234)');
+    document.getElementById('pin-brand-kicker').textContent = L('एक्झिक्युटिव्ह ट्रेझरी पोर्टल', 'EXECUTIVE TREASURY PORTAL');
+    document.getElementById('pin-title').textContent = L('अधिकृत प्रवेश (Sign In)', 'Authorized Access');
+    document.getElementById('pin-sub').textContent = L('तुमचा वैयक्तिक 4-अंकी सुरक्षा पिन टाका', 'Enter your personal 4-digit security PIN');
+    const footEl = document.getElementById('pin-footer-note');
+    if (footEl) footEl.textContent = L('सुरक्षित एन्क्रिप्टेड लोकल व्हॉल्ट', 'SECURE LOCAL VAULT • PRIVATE SESSION');
   } else {
     pinEl.style.display = 'none';
   }
@@ -1313,24 +1287,28 @@ function pressPin(d) {
   pinBuffer += d;
   updatePinDots();
   if (pinBuffer.length === 4) {
-    const activeMeta = getActiveUserMeta();
-    const expectedPin = activeMeta?.pin || state.pin;
-    if (activeMeta && activeMeta.active === false) {
-      document.getElementById('pin-err').textContent = L('हे खाते स्थगित केले आहे.', 'Account suspended by Admin.');
+    // Silently resolve matching user account from PIN without exposing accounts or roles on login screen
+    const matchedUser = userRegistry.users.find(u => String(u.pin) === pinBuffer);
+    if (!matchedUser) {
+      document.getElementById('pin-err').textContent = L('चुकीचा पिन! पुन्हा प्रयत्न करा.', 'Invalid Access PIN! Try again.');
       setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
       return;
     }
-    if (pinBuffer === expectedPin) {
-      unlocked = true;
-      pinBuffer = '';
-      document.getElementById('pin-err').textContent = '';
-      updatePinDots();
-      checkLocks();
-      renderAll();
-    } else {
-      document.getElementById('pin-err').textContent = L('चुकीचा पिन! पुन्हा प्रयत्न करा.', 'Incorrect PIN! Try again.');
+    if (matchedUser.active === false) {
+      document.getElementById('pin-err').textContent = L('हे खाते तात्पुरते स्थगित केले आहे.', 'This account is currently suspended.');
       setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
+      return;
     }
+    userRegistry.activeUserId = matchedUser.id;
+    saveUserRegistry();
+    state = loadStateForUser(matchedUser.id);
+    currentRoute = 'home';
+    unlocked = true;
+    pinBuffer = '';
+    document.getElementById('pin-err').textContent = '';
+    updatePinDots();
+    checkLocks();
+    renderAll();
   }
 }
 function backPin() {
@@ -1437,11 +1415,10 @@ function applyShellPrefs() {
   document.getElementById('rail-close-day').textContent = L('आजचा हिशोब बंद', 'Close Today');
   document.getElementById('rail-close-month').textContent = L('मासिक हिशोब बंद', 'Monthly Closing');
   const activeMeta = getActiveUserMeta();
-  const isAdm = activeMeta && activeMeta.role === 'admin';
-  document.getElementById('rail-tier').textContent = isAdm ? L('प्रशासक खाते (ADMIN)', 'ADMINISTRATOR') : L('वापरकर्ता खाते (USER)', 'USER ACCOUNT');
+  document.getElementById('rail-tier').textContent = L('कॉर्पोरेट ट्रेझरी', 'CORPORATE SUITE');
   const pillLbl = document.getElementById('active-user-pill-lbl');
-  if (pillLbl && activeMeta) {
-    pillLbl.textContent = `${L(activeMeta.nameMr, activeMeta.nameEn)} (${L('बदला', 'Switch')})`;
+  if (pillLbl) {
+    pillLbl.textContent = L('लॉक करा', 'Lock');
   }
   const inspectBar = document.getElementById('admin-inspect-bar');
   if (inspectBar) {
@@ -3370,7 +3347,7 @@ function renderAdminPanel() {
                     ${u.active === false ? `<span class="badge badge-red">${L('स्थगित', 'Suspended')}</span>` : `<span class="badge badge-green">${L('सक्रिय', 'Active')}</span>`}
                   </div>
                   <div style="font-weight:700;font-size:16.5px;">${escHtml(L(u.nameMr, u.nameEn))}</div>
-                  <div style="font-size:12px;color:var(--text-muted);" class="num">PIN: •••• (${escHtml(u.pin)}) • ${s.kb} KB</div>
+                  <div style="font-size:12px;color:var(--text-muted);" class="num">PIN: <span id="adm-pin-${u.id}" data-pin="${escHtml(u.pin)}" data-shown="0">••••</span> <button type="button" onclick="toggleAdminPinVis('${u.id}')" style="border:none;background:transparent;color:var(--gold-primary);font-weight:700;font-size:11px;cursor:pointer;padding:0 4px;">${L('पहा', 'Show')}</button> • ${s.kb} KB</div>
                 </div>
                 <div style="display:flex;gap:4px;">
                   <button class="btn btn-ghost btn-sm" onclick="openCreateOrEditUserModal('${u.id}')" title="Edit">${ICONS.edit}</button>
@@ -3451,12 +3428,24 @@ function openCreateOrEditUserModal(userId) {
   document.getElementById('modal-backdrop').classList.add('open');
 }
 
+function toggleAdminPinVis(userId) {
+  const el = document.getElementById('adm-pin-' + userId);
+  if (!el) return;
+  const shown = el.dataset.shown === '1';
+  el.textContent = shown ? '••••' : el.dataset.pin;
+  el.dataset.shown = shown ? '0' : '1';
+}
+
 function saveUserAccount(userId) {
   const mr = document.getElementById('mu-name-mr').value.trim();
   const en = document.getElementById('mu-name-en').value.trim();
   const pin = document.getElementById('mu-pin').value.trim();
   if (!mr && !en) { showToast(L('कृपया वापरकर्त्याचे नाव टाका', 'Please enter a user name')); return; }
   if (!/^\d{4}$/.test(pin)) { showToast(L('4 अंकी नंबर पिन टाका', 'Enter a valid 4-digit PIN')); return; }
+  if (userRegistry.users.some(x => x.id !== userId && String(x.pin) === pin)) {
+    showToast(L('हा पिन दुसऱ्या खात्यासाठी वापरला आहे. वेगळा 4-अंकी पिन निवडा.', 'PIN already assigned to another account. Choose a unique 4-digit PIN.'));
+    return;
+  }
 
   if (userId) {
     const u = userRegistry.users.find(x => x.id === userId);
@@ -3615,7 +3604,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.0 Multi-User</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.1 Corporate</span>
         </div>
       </div>
     </div>
@@ -3642,6 +3631,10 @@ function saveProfileSettings() {
 function savePinSettings() {
   const p = document.getElementById('st-pin').value.trim();
   if (!/^\d{4}$/.test(p)) { showToast(L('4 अंकी नंबर टाका', 'Enter 4 digits')); return; }
+  if (userRegistry.users.some(x => x.id !== userRegistry.activeUserId && String(x.pin) === p)) {
+    showToast(L('हा पिन दुसऱ्या खात्यासाठी वापरला आहे. वेगळा पिन निवडा.', 'PIN already in use by another account. Choose a unique PIN.'));
+    return;
+  }
   state.pin = p;
   state.pinEnabled = document.getElementById('st-pin-on').checked;
   saveState();
