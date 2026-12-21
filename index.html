@@ -592,16 +592,20 @@
   </div>
 </div>
 
-<!-- 4-Digit PIN Lock Overlay -->
-<div id="pin-lock" class="lock-overlay" style="display:none;">
-  <div class="lock-card">
-    <div class="squircle" style="width:52px;height:52px;margin:0 auto 12px;">
+<!-- Multi-User Account & 4-Digit PIN Lock Overlay -->
+<div id="pin-lock" class="lock-overlay" style="display:none;overflow-y:auto;">
+  <div class="lock-card" style="max-width:430px;">
+    <div class="squircle" style="width:52px;height:52px;margin:0 auto 10px;">
       <svg class="ico-lg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
-    <div class="micro-label" id="pin-brand-kicker">POCKET MUNIM PRO</div>
-    <h2 class="serif" style="margin:4px 0 2px;font-size:22px;" id="pin-title">Enter 4-Digit PIN</h2>
-    <p style="color:var(--text-muted);font-size:13px;margin:0;" id="pin-sub">Default PIN: 1234</p>
-    <div class="pin-dots" id="pin-dots">
+    <div class="micro-label" id="pin-brand-kicker">POCKET MUNIM PRO • MULTI-USER</div>
+    <h2 class="serif" style="margin:4px 0 4px;font-size:22px;" id="pin-title">Select Account & Enter PIN</h2>
+    <p style="color:var(--text-muted);font-size:12.5px;margin:0 0 12px;" id="pin-sub">Admin Default PIN: 1234 • User 2 PIN: 2222</p>
+
+    <!-- User Account Switcher Pills -->
+    <div id="login-user-list" style="display:flex;flex-direction:column;gap:7px;max-height:165px;overflow-y:auto;margin-bottom:12px;text-align:left;"></div>
+
+    <div class="pin-dots" id="pin-dots" style="margin:12px 0 14px;">
       <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
     </div>
     <div id="pin-err" style="color:var(--red);font-size:12.5px;font-weight:600;min-height:18px;margin-bottom:8px;"></div>
@@ -693,6 +697,12 @@
           <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
 
+        <!-- Active User & Lock/Switch Account Trigger -->
+        <button class="pill-btn" onclick="lockAndSwitchUser()" id="user-switch-pill" title="Switch Account / Lock">
+          <svg class="ico" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="active-user-pill-lbl">Admin</span>
+        </button>
+
         <!-- Settings Trigger -->
         <button class="pill-btn" onclick="navigate('settings')" title="Settings">
           <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -703,6 +713,11 @@
     <!-- Mobile Navigation Strip -->
     <div class="mobile-nav-strip" id="mobile-nav-strip"></div>
 
+    <!-- Admin Viewing Another Account Banner -->
+    <div id="admin-inspect-bar" style="display:none;background:var(--gold-soft);border-bottom:1px solid var(--gold-border);padding:8px 18px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <span id="admin-inspect-lbl" style="font-size:13px;font-weight:700;color:var(--gold-primary);"></span>
+      <button class="btn btn-gold btn-sm" onclick="returnToAdminAccount()" id="admin-return-btn">Return to Admin</button>
+    </div>
     <!-- Dynamic Screen Container -->
     <main class="workspace" id="workspace"></main>
   </div>
@@ -737,7 +752,9 @@
 <div id="print-sheet"></div>
 
 <script>
-const STORAGE_KEY = 'pocket_munim_pro_v33';
+const USERS_REGISTRY_KEY = 'pocket_munim_pro_users_v4';
+const USER_DATA_PREFIX = 'pocket_munim_pro_v4_data_';
+const LEGACY_STORAGE_KEY = 'pocket_munim_pro_v33';
 const LIC_STORAGE_KEY = 'pocket_munim_pro_lic_v33';
 const DEV_PIN = '9999';
 const SECRET_SALT = 'PMPRO2026GOLD';
@@ -977,14 +994,89 @@ function createDefaultState() {
   };
 }
 
-let state = loadState();
-let currentRoute = 'home';
-let subTab = { shop: 'ledger', farm: 'entries', fleet: 'staff', home: 'household', vault: 'csv' };
-let unlocked = !state.pinEnabled;
-let pinBuffer = '';
-let devTapCount = 0;
-let devTapTimer = null;
-let parsedCsvRows = [];
+function createCleanUserState(userMeta, openingCash = 0) {
+  const base = createDefaultState();
+  const uMr = userMeta?.nameMr || 'वापरकर्ता खाते';
+  const uEn = userMeta?.nameEn || 'User Account';
+  base.pin = userMeta?.pin || '1234';
+  base.pinEnabled = true;
+  base.openingCashBalance = Number(openingCash || 0);
+  base.profile.bizMr = uMr;
+  base.profile.bizEn = uEn;
+  base.vehicles = [];
+  base.workers = [];
+  base.girvi = [];
+  base.orders = [];
+  base.feeReminders = [];
+  base.vaultDocs = [];
+  base.transactions = [];
+  return base;
+}
+
+function getUserStorageKey(userId) {
+  return USER_DATA_PREFIX + userId;
+}
+
+function loadUserRegistry() {
+  const t = todayStr();
+  const defaultRegistry = {
+    activeUserId: 'usr_admin',
+    users: [
+      { id: 'usr_admin', nameMr: 'मुख्य प्रशासक', nameEn: 'Administrator', role: 'admin', pin: '1234', active: true, createdAt: t },
+      { id: 'usr_2', nameMr: 'वापरकर्ता 2', nameEn: 'User 2', role: 'user', pin: '2222', active: true, createdAt: t }
+    ]
+  };
+  try {
+    const raw = localStorage.getItem(USERS_REGISTRY_KEY);
+    if (!raw) {
+      // Migrate existing v33 single-user data into usr_admin if present
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY) || localStorage.getItem('pocket_munim_pro_v32');
+      if (legacy) {
+        try {
+          const parsedLegacy = JSON.parse(legacy);
+          if (parsedLegacy && parsedLegacy.pin) {
+            defaultRegistry.users[0].pin = parsedLegacy.pin;
+          }
+          localStorage.setItem(getUserStorageKey('usr_admin'), legacy);
+        } catch (e) {}
+      }
+      localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(defaultRegistry));
+      return defaultRegistry;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.users) || parsed.users.length === 0) return defaultRegistry;
+    if (!parsed.users.some(u => u.role === 'admin')) {
+      parsed.users[0].role = 'admin';
+    }
+    if (!parsed.users.some(u => u.id === parsed.activeUserId)) {
+      parsed.activeUserId = parsed.users[0].id;
+    }
+    return parsed;
+  } catch (e) {
+    return defaultRegistry;
+  }
+}
+
+function saveUserRegistry() {
+  try {
+    localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(userRegistry));
+  } catch (e) {}
+}
+
+let userRegistry = loadUserRegistry();
+let adminImpersonatingFromId = null;
+
+function getActiveUserMeta() {
+  return userRegistry.users.find(u => u.id === userRegistry.activeUserId) || userRegistry.users[0];
+}
+function isCurrentSessionAdmin() {
+  const u = getActiveUserMeta();
+  return (u && u.role === 'admin') || Boolean(adminImpersonatingFromId);
+}
+function isPrimaryAdminUser() {
+  const u = getActiveUserMeta();
+  return u && u.role === 'admin' && !adminImpersonatingFromId;
+}
 
 function loadPersistedLicense(fallbackLic) {
   try {
@@ -999,14 +1091,16 @@ function savePersistedLicense(lic) {
   } catch (e) {}
 }
 
-function loadState() {
+function loadStateForUser(userId) {
+  const meta = userRegistry.users.find(u => u.id === userId) || userRegistry.users[0];
   try {
-    const def = createDefaultState();
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pocket_munim_pro_v32');
+    const def = meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
+    const raw = localStorage.getItem(getUserStorageKey(meta.id));
     if (!raw) {
+      def.pin = meta.pin || def.pin;
       def.license = loadPersistedLicense(def.license);
       savePersistedLicense(def.license);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(def)); } catch (e) {}
+      try { localStorage.setItem(getUserStorageKey(meta.id), JSON.stringify(def)); } catch (e) {}
       return def;
     }
     const parsed = JSON.parse(raw);
@@ -1014,27 +1108,56 @@ function loadState() {
       profile: Object.assign(def.profile, parsed.profile || {}),
       license: loadPersistedLicense(Object.assign(def.license, parsed.license || {}))
     });
+    merged.pin = meta.pin || merged.pin;
     if (typeof merged.openingCashBalance !== 'number' || isNaN(merged.openingCashBalance)) {
-      merged.openingCashBalance = 50000;
+      merged.openingCashBalance = meta.role === 'admin' ? 50000 : 0;
     }
     savePersistedLicense(merged.license);
     return merged;
   } catch (e) {
-    return createDefaultState();
+    return meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
   }
+}
+
+function loadState() {
+  return loadStateForUser(userRegistry.activeUserId);
+}
+
+let state = loadState();
+let currentRoute = 'home';
+let subTab = { shop: 'ledger', farm: 'entries', fleet: 'staff', home: 'household', vault: 'csv' };
+let unlocked = !state.pinEnabled;
+let pinBuffer = '';
+let devTapCount = 0;
+let devTapTimer = null;
+let parsedCsvRows = [];
+
+function getUserStorageKB(userId) {
+  try {
+    const bytes = (localStorage.getItem(getUserStorageKey(userId)) || '').length * 2;
+    return Math.round(bytes / 1024);
+  } catch (e) { return 0; }
 }
 
 function getStorageUsedKB() {
   try {
-    const bytes = (localStorage.getItem(STORAGE_KEY) || '').length * 2;
-    return Math.round(bytes / 1024);
+    let totalBytes = (localStorage.getItem(USERS_REGISTRY_KEY) || '').length * 2;
+    userRegistry.users.forEach(u => {
+      totalBytes += (localStorage.getItem(getUserStorageKey(u.id)) || '').length * 2;
+    });
+    return Math.round(totalBytes / 1024);
   } catch (e) { return 0; }
 }
 
 function saveState() {
   savePersistedLicense(state.license);
+  const meta = getActiveUserMeta();
+  if (meta) {
+    meta.pin = state.pin;
+    saveUserRegistry();
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(getUserStorageKey(userRegistry.activeUserId), JSON.stringify(state));
     return true;
   } catch (e) {
     const isQuota = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014);
@@ -1073,6 +1196,75 @@ function getLicenseStatus() {
   return { valid: daysLeft >= 0, daysLeft, expiryDate };
 }
 
+function renderLoginUserSelector() {
+  const listEl = document.getElementById('login-user-list');
+  if (!listEl) return;
+  const activeMeta = getActiveUserMeta();
+  listEl.innerHTML = userRegistry.users.map(u => {
+    const selected = u.id === activeMeta.id;
+    const isAdm = u.role === 'admin';
+    return `
+      <button type="button" onclick="selectLoginUser('${u.id}')" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1.5px solid ${selected ? 'var(--gold-primary)' : 'var(--border-hairline)'};background:${selected ? 'var(--gold-soft)' : 'var(--bg-elevated)'};color:var(--text-primary);cursor:pointer;font-family:inherit;width:100%;">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <div class="squircle" style="width:32px;height:32px;border-radius:9px;">
+            <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(L(u.nameMr, u.nameEn))}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${u.active === false ? L('खाते स्थगित (Suspended)', 'Account Suspended') : (isAdm ? L('सर्व अधिकार (Admin)', 'Full System Control') : L('स्वतंत्र वैयक्तिक खाते', 'Isolated Personal Ledger'))}</div>
+          </div>
+        </div>
+        <span class="badge ${isAdm ? 'badge-gold' : 'badge-neutral'}">${isAdm ? L('प्रशासक', 'ADMIN') : L('वापरकर्ता', 'USER')}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectLoginUser(userId) {
+  const u = userRegistry.users.find(x => x.id === userId);
+  if (!u) return;
+  if (u.active === false) {
+    document.getElementById('pin-err').textContent = L('हे खाते प्रशासकाने स्थगित केले आहे.', 'This account is suspended by the Administrator.');
+    return;
+  }
+  userRegistry.activeUserId = u.id;
+  saveUserRegistry();
+  state = loadStateForUser(u.id);
+  pinBuffer = '';
+  document.getElementById('pin-err').textContent = '';
+  updatePinDots();
+  checkLocks();
+}
+
+function lockAndSwitchUser() {
+  adminImpersonatingFromId = null;
+  unlocked = false;
+  pinBuffer = '';
+  updatePinDots();
+  checkLocks();
+}
+
+function inspectUserAccount(targetUserId) {
+  const adminMeta = getActiveUserMeta();
+  if (!adminMeta || adminMeta.role !== 'admin' || targetUserId === adminMeta.id) return;
+  adminImpersonatingFromId = adminMeta.id;
+  userRegistry.activeUserId = targetUserId;
+  state = loadStateForUser(targetUserId);
+  currentRoute = 'home';
+  renderAll();
+  showToast(L('वापरकर्त्याचे खाते तपासणीसाठी उघडले', 'Inspecting user account'));
+}
+
+function returnToAdminAccount() {
+  if (!adminImpersonatingFromId) return;
+  userRegistry.activeUserId = adminImpersonatingFromId;
+  adminImpersonatingFromId = null;
+  state = loadStateForUser(userRegistry.activeUserId);
+  currentRoute = 'admin';
+  renderAll();
+  showToast(L('प्रशासक खात्यात परत आलात', 'Returned to Administrator account'));
+}
+
 function checkLocks() {
   const licStat = getLicenseStatus();
   const licEl = document.getElementById('license-lock');
@@ -1087,11 +1279,14 @@ function checkLocks() {
     return;
   }
   licEl.style.display = 'none';
-  if (state.pinEnabled && !unlocked) {
+  const activeMeta = getActiveUserMeta();
+  const mustPin = (state.pinEnabled || activeMeta.role === 'admin' || userRegistry.users.length > 1) && !unlocked;
+  if (mustPin) {
     pinEl.style.display = 'flex';
-    document.getElementById('pin-brand-kicker').textContent = L('पॉकेट मुनीम प्रो', 'POCKET MUNIM PRO');
-    document.getElementById('pin-title').textContent = L('4-अंकी पिन टाका', 'Enter 4-Digit PIN');
-    document.getElementById('pin-sub').textContent = L('डिफॉल्ट पिन: 1234', 'Default PIN: 1234');
+    renderLoginUserSelector();
+    document.getElementById('pin-brand-kicker').textContent = L('पॉकेट मुनीम प्रो • बहु-वापरकर्ता', 'POCKET MUNIM PRO • MULTI-USER');
+    document.getElementById('pin-title').textContent = `${L(activeMeta.nameMr, activeMeta.nameEn)} — ${L('4-अंकी पिन', '4-Digit PIN')}`;
+    document.getElementById('pin-sub').textContent = L('खाते निवडा आणि वैयक्तिक पिन टाका (Admin: 1234)', 'Select account & enter its 4-digit PIN (Admin: 1234)');
   } else {
     pinEl.style.display = 'none';
   }
@@ -1118,7 +1313,14 @@ function pressPin(d) {
   pinBuffer += d;
   updatePinDots();
   if (pinBuffer.length === 4) {
-    if (pinBuffer === state.pin) {
+    const activeMeta = getActiveUserMeta();
+    const expectedPin = activeMeta?.pin || state.pin;
+    if (activeMeta && activeMeta.active === false) {
+      document.getElementById('pin-err').textContent = L('हे खाते स्थगित केले आहे.', 'Account suspended by Admin.');
+      setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
+      return;
+    }
+    if (pinBuffer === expectedPin) {
       unlocked = true;
       pinBuffer = '';
       document.getElementById('pin-err').textContent = '';
@@ -1234,6 +1436,23 @@ function applyShellPrefs() {
   document.getElementById('rail-biz-loc').textContent = `${L(state.profile.shopMr, state.profile.shopEn)} • ${L(state.profile.homeMr, state.profile.homeEn)}`;
   document.getElementById('rail-close-day').textContent = L('आजचा हिशोब बंद', 'Close Today');
   document.getElementById('rail-close-month').textContent = L('मासिक हिशोब बंद', 'Monthly Closing');
+  const activeMeta = getActiveUserMeta();
+  const isAdm = activeMeta && activeMeta.role === 'admin';
+  document.getElementById('rail-tier').textContent = isAdm ? L('प्रशासक खाते (ADMIN)', 'ADMINISTRATOR') : L('वापरकर्ता खाते (USER)', 'USER ACCOUNT');
+  const pillLbl = document.getElementById('active-user-pill-lbl');
+  if (pillLbl && activeMeta) {
+    pillLbl.textContent = `${L(activeMeta.nameMr, activeMeta.nameEn)} (${L('बदला', 'Switch')})`;
+  }
+  const inspectBar = document.getElementById('admin-inspect-bar');
+  if (inspectBar) {
+    if (adminImpersonatingFromId && activeMeta) {
+      inspectBar.style.display = 'flex';
+      document.getElementById('admin-inspect-lbl').textContent = `${L('प्रशासक तपासणी मोड: सध्या पाहत आहात', 'Admin Audit Mode: Viewing')} — ${L(activeMeta.nameMr, activeMeta.nameEn)}`;
+      document.getElementById('admin-return-btn').textContent = L('प्रशासक खात्यात परत जा', 'Return to Admin');
+    } else {
+      inspectBar.style.display = 'none';
+    }
+  }
 }
 
 function toggleLang() {
@@ -1412,7 +1631,9 @@ function getNavItems() {
     { id: 'fleet', icon: ICONS.fleet, label: L('गाड्या आणि स्टाफ', 'Vehicles & Staff'), badge: 0 },
     { id: 'home_kids', icon: ICONS.family, label: L('घर आणि मुले', 'Home & Kids'), badge: 0 },
     { id: 'vault', icon: ICONS.vault, label: L('बँक स्टेटमेंट व कागदपत्रे', 'Statements & Vault'), badge: 0 }
-  ];
+  ].concat(isPrimaryAdminUser() ? [
+    { id: 'admin', icon: ICONS.girvi, label: L('प्रशासक नियंत्रण (Admin)', 'Administrator Panel'), badge: userRegistry.users.length }
+  ] : []);
 }
 
 function navigate(route) {
@@ -1452,6 +1673,7 @@ function renderAll() {
     fleet: [L('ताफा व मनुष्यबळ', 'FLEET & WORKFORCE'), L('गाड्या आणि स्टाफ', 'Vehicles & Staff')],
     home_kids: [L('कौटुंबिक व शिक्षण खर्च', 'FAMILY & EDUCATION'), L(`घर आणि मुले — ${L(state.profile.homeMr, state.profile.homeEn)}`, `Home & Kids — ${L(state.profile.homeMr, state.profile.homeEn)}`)],
     vault: [L('बँक व दस्तऐवज', 'STATEMENTS & VAULT'), L('बँक स्टेटमेंट व कागदपत्रे', 'Bank Statements & Vault')],
+    admin: [L('प्रशासक नियंत्रण केंद्र', 'ADMINISTRATOR CONTROL'), L('सर्व वापरकर्ता खाती व्यवस्थापन', 'Multi-User Account Management')],
     settings: [L('सिस्टम व सुरक्षा', 'SYSTEM & SECURITY'), L('सेटिंग्ज आणि बॅकअप', 'Settings & Backup')]
   };
   const [k, t] = titles[currentRoute] || titles.home;
@@ -1465,6 +1687,7 @@ function renderAll() {
   else if (currentRoute === 'fleet') ws.innerHTML = renderFleet();
   else if (currentRoute === 'home_kids') ws.innerHTML = renderHomeKids();
   else if (currentRoute === 'vault') ws.innerHTML = renderVault();
+  else if (currentRoute === 'admin') ws.innerHTML = renderAdminPanel();
   else if (currentRoute === 'settings') ws.innerHTML = renderSettings();
 }
 
@@ -3073,6 +3296,266 @@ function uploadVaultDoc(input) {
   reader.readAsDataURL(file);
 }
 
+/* ==================== 7B. ADMINISTRATOR MULTI-USER PANEL ==================== */
+function getUserSnapshotStats(userId) {
+  const uState = userId === userRegistry.activeUserId ? state : loadStateForUser(userId);
+  let cashIn = 0, cashOut = 0, bankIn = 0, bankOut = 0;
+  (uState.transactions || []).forEach(tx => {
+    const amt = Number(tx.amount || 0);
+    if (!isFinite(amt) || amt <= 0) return;
+    if (isCashMode(tx.mode)) {
+      if (tx.type === 'in') cashIn += amt; else cashOut += amt;
+    } else {
+      if (tx.type === 'in') bankIn += amt; else bankOut += amt;
+    }
+  });
+  const cashDrawer = Number(uState.openingCashBalance || 0) + cashIn - cashOut;
+  const bankBal = bankIn - bankOut;
+  const activeGirvi = (uState.girvi || []).filter(g => g.status === 'active');
+  const girviPrincipal = activeGirvi.reduce((s, g) => s + Number(g.principal || 0), 0);
+  const activeOrders = (uState.orders || []).filter(o => o.status !== 'delivered').length;
+  return {
+    cashDrawer,
+    bankBal,
+    totalReserve: cashDrawer + bankBal,
+    girviCount: activeGirvi.length,
+    girviPrincipal,
+    activeOrders,
+    txCount: (uState.transactions || []).length,
+    kb: getUserStorageKB(userId)
+  };
+}
+
+function renderAdminPanel() {
+  if (!isPrimaryAdminUser()) {
+    return `<div class="card"><p>${L('हा विभाग फक्त मुख्य प्रशासकासाठी राखीव आहे.', 'Restricted to Administrator only.')}</p></div>`;
+  }
+  const allStats = userRegistry.users.map(u => ({ u, s: getUserSnapshotStats(u.id) }));
+  const aggCash = allStats.reduce((sum, x) => sum + x.s.cashDrawer, 0);
+  const aggBank = allStats.reduce((sum, x) => sum + x.s.bankBal, 0);
+  const aggGirvi = allStats.reduce((sum, x) => sum + x.s.girviPrincipal, 0);
+
+  return `
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <!-- Consolidated Multi-User Executive KPIs -->
+      <div class="hero-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div class="micro-label">${L('सर्व खात्यांची एकत्रित रोख व निधी स्थिती', 'CONSOLIDATED ALL-ACCOUNTS TREASURY')}</div>
+            <div class="hero-amount num">${fmtINR(aggCash + aggBank)}</div>
+            <div style="font-size:12.5px;color:var(--hero-muted);margin-top:-8px;" class="num">
+              ${L('एकूण रोख (Cash)', 'Total Cash Drawer')}: <strong style="color:#FFFFFF;">${fmtINR(aggCash)}</strong>
+              &nbsp;•&nbsp;
+              ${L('एकूण बँक / UPI', 'Total Bank / UPI')}: <strong style="color:#E5C158;">${fmtINR(aggBank)}</strong>
+              &nbsp;•&nbsp;
+              ${L('एकूण गिरवी मुद्दल', 'Total Pledge Principal')}: <strong style="color:#34D399;">${fmtINR(aggGirvi)}</strong>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="openCreateOrEditUserModal(null)">
+            + ${L('नवीन वापरकर्ता खाते तयार करा', 'Create New User Account')}
+          </button>
+        </div>
+      </div>
+
+      <!-- User Accounts Directory -->
+      <div class="bento-grid">
+        ${allStats.map(({ u, s }) => {
+          const isAdm = u.role === 'admin';
+          return `
+            <div class="card" style="display:flex;flex-direction:column;gap:11px;border-color:${isAdm ? 'var(--gold-border)' : 'var(--border-hairline)'};">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                    <span class="badge ${isAdm ? 'badge-gold' : 'badge-blue'}">${isAdm ? L('मुख्य प्रशासक (ADMIN)', 'ADMINISTRATOR') : L('स्वतंत्र वापरकर्ता (USER)', 'USER ACCOUNT')}</span>
+                    ${u.active === false ? `<span class="badge badge-red">${L('स्थगित', 'Suspended')}</span>` : `<span class="badge badge-green">${L('सक्रिय', 'Active')}</span>`}
+                  </div>
+                  <div style="font-weight:700;font-size:16.5px;">${escHtml(L(u.nameMr, u.nameEn))}</div>
+                  <div style="font-size:12px;color:var(--text-muted);" class="num">PIN: •••• (${escHtml(u.pin)}) • ${s.kb} KB</div>
+                </div>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-ghost btn-sm" onclick="openCreateOrEditUserModal('${u.id}')" title="Edit">${ICONS.edit}</button>
+                  ${!isAdm ? `<button class="btn btn-ghost btn-sm" style="color:var(--red);" onclick="deleteUserAccount('${u.id}')" title="Delete">✕</button>` : ''}
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:var(--bg-subtle);padding:10px;border-radius:12px;font-size:12px;">
+                <div>
+                  <div style="color:var(--text-muted);">${L('रोख शिल्लक', 'Cash Drawer')}</div>
+                  <div class="num" style="font-weight:700;">${fmtINR(s.cashDrawer)}</div>
+                </div>
+                <div>
+                  <div style="color:var(--text-muted);">${L('बँक / UPI', 'Bank / UPI')}</div>
+                  <div class="num" style="font-weight:700;color:var(--gold-primary);">${fmtINR(s.bankBal)}</div>
+                </div>
+                <div>
+                  <div style="color:var(--text-muted);">${L('गिरवी / नोंदी', 'Pledges / Tx')}</div>
+                  <div class="num" style="font-weight:700;">${s.girviCount} / ${s.txCount}</div>
+                </div>
+              </div>
+
+              ${!isAdm ? `
+                <div style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--border-hairline);">
+                  <button class="btn btn-gold btn-sm" style="flex:1;" onclick="inspectUserAccount('${u.id}')">
+                    ${L('खाते उघडा व तपासा', 'Open & Inspect Account')}
+                  </button>
+                  <button class="btn btn-outline btn-sm" onclick="toggleUserActive('${u.id}')">
+                    ${u.active === false ? L('सक्रिय करा', 'Activate') : L('स्थगित करा', 'Suspend')}
+                  </button>
+                </div>
+              ` : `
+                <div style="font-size:12px;color:var(--text-muted);padding-top:6px;border-top:1px solid var(--border-hairline);">
+                  ${L('सर्व वापरकर्ता खाती तयार करणे, पिन बदलणे व तपासणी अधिकार.', 'Full administrative authority over all user accounts.')}
+                </div>
+              `}
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Full Multi-User Master Backup -->
+      <div class="card">
+        <div class="micro-label" style="margin-bottom:8px;">${L('सर्व खात्यांचा एकत्रित मास्टर बॅकअप (ADMIN MASTER BACKUP)', 'MASTER MULTI-USER BACKUP & RESTORE')}</div>
+        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">
+          ${L('सर्व वापरकर्त्यांची स्वतंत्र खाती, सेटिंग्ज आणि व्यवहार एकाच मास्टर JSON फाईलमध्ये सुरक्षित ठेवा.', 'Export or restore all user accounts and their isolated ledgers in a single master JSON archive.')}
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-obsidian btn-sm" onclick="exportAllUsersBackup()">${L('सर्व खात्यांचा मास्टर बॅकअप डाउनलोड करा', 'Download All-Users Master Backup')}</button>
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            ${L('मास्टर बॅकअप रिस्टोअर करा', 'Restore Master Backup')}
+            <input type="file" accept=".json" style="display:none;" onchange="importAllUsersBackup(this)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openCreateOrEditUserModal(userId) {
+  const existing = userId ? userRegistry.users.find(u => u.id === userId) : null;
+  const box = document.getElementById('modal-box');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 class="serif" style="margin:0;">${existing ? L('वापरकर्ता खाते संपादित करा', 'Edit User Account') : L('नवीन वापरकर्ता खाते तयार करा', 'Create New User Account')}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>${L('वापरकर्त्याचे नाव (मराठी)', 'User Name (Marathi)')}</label><input id="mu-name-mr" class="input" value="${escHtml(existing ? existing.nameMr : '')}" placeholder="${L('उदा. शाखा व्यवस्थापक 2', 'e.g. Manager 2')}" /></div>
+      <div class="field"><label>${L('वापरकर्त्याचे नाव (English)', 'User Name (English)')}</label><input id="mu-name-en" class="input" value="${escHtml(existing ? existing.nameEn : '')}" placeholder="e.g. Branch Manager 2" /></div>
+      <div class="field"><label>${L('4-अंकी लॉगिन पिन (PIN)', '4-Digit Login PIN')}</label><input id="mu-pin" maxlength="4" class="input num" value="${escHtml(existing ? existing.pin : '3333')}" /></div>
+      ${!existing ? `<div class="field"><label>${L('प्रारंभिक रोख शिल्लक (₹)', 'Initial Opening Cash (₹)')}</label><input id="mu-open" type="number" class="input num" value="0" /></div>` : ''}
+    </div>
+    <button class="btn btn-gold" style="width:100%;margin-top:16px;" onclick="saveUserAccount('${existing ? existing.id : ''}')">
+      ${existing ? L('बदल जतन करा', 'Save Changes') : L('स्वतंत्र खाते तयार करा', 'Create Isolated Account')}
+    </button>
+  `;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function saveUserAccount(userId) {
+  const mr = document.getElementById('mu-name-mr').value.trim();
+  const en = document.getElementById('mu-name-en').value.trim();
+  const pin = document.getElementById('mu-pin').value.trim();
+  if (!mr && !en) { showToast(L('कृपया वापरकर्त्याचे नाव टाका', 'Please enter a user name')); return; }
+  if (!/^\d{4}$/.test(pin)) { showToast(L('4 अंकी नंबर पिन टाका', 'Enter a valid 4-digit PIN')); return; }
+
+  if (userId) {
+    const u = userRegistry.users.find(x => x.id === userId);
+    if (u) {
+      u.nameMr = mr || en;
+      u.nameEn = en || mr;
+      u.pin = pin;
+      saveUserRegistry();
+      if (u.id === userRegistry.activeUserId) {
+        state.pin = pin;
+        saveState();
+      } else {
+        const uState = loadStateForUser(u.id);
+        uState.pin = pin;
+        localStorage.setItem(getUserStorageKey(u.id), JSON.stringify(uState));
+      }
+    }
+    showToast(L('वापरकर्ता खाते अद्ययावत झाले!', 'User account updated!'));
+  } else {
+    const newId = uid('usr');
+    const openCash = parseFloat(document.getElementById('mu-open')?.value) || 0;
+    const meta = { id: newId, nameMr: mr || en, nameEn: en || mr, role: 'user', pin, active: true, createdAt: todayStr() };
+    userRegistry.users.push(meta);
+    saveUserRegistry();
+    const cleanState = createCleanUserState(meta, openCash);
+    cleanState.license = loadPersistedLicense(cleanState.license);
+    localStorage.setItem(getUserStorageKey(newId), JSON.stringify(cleanState));
+    showToast(L('नवीन स्वतंत्र खाते तयार झाले!', 'New isolated user account created!'));
+  }
+  closeModal();
+  renderAll();
+}
+
+function toggleUserActive(userId) {
+  const u = userRegistry.users.find(x => x.id === userId);
+  if (!u || u.role === 'admin') return;
+  u.active = u.active === false ? true : false;
+  saveUserRegistry();
+  renderAll();
+  showToast(u.active ? L('खाते सक्रिय केले', 'Account activated') : L('खाते स्थगित केले', 'Account suspended'));
+}
+
+function deleteUserAccount(userId) {
+  const u = userRegistry.users.find(x => x.id === userId);
+  if (!u || u.role === 'admin') return;
+  if (!confirm(L(`"${u.nameMr}" हे खाते व त्यातील सर्व नोंदी कायमच्या काढायच्या का?`, `Delete "${u.nameEn}" and all its isolated records permanently?`))) return;
+  userRegistry.users = userRegistry.users.filter(x => x.id !== userId);
+  saveUserRegistry();
+  try { localStorage.removeItem(getUserStorageKey(userId)); } catch (e) {}
+  renderAll();
+  showToast(L('वापरकर्ता खाते काढले गेले', 'User account deleted'));
+}
+
+function exportAllUsersBackup() {
+  const accounts = {};
+  userRegistry.users.forEach(u => {
+    accounts[u.id] = loadStateForUser(u.id);
+  });
+  const bundle = {
+    format: 'pocket_munim_pro_master_v4',
+    exportedAt: todayStr(),
+    registry: userRegistry,
+    accounts
+  };
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pocket_munim_ALL_USERS_backup_${todayStr()}.json`;
+  a.click();
+}
+
+function importAllUsersBackup(input) {
+  const f = input.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const obj = JSON.parse(e.target.result);
+      if (obj.format !== 'pocket_munim_pro_master_v4' || !obj.registry || !obj.accounts) {
+        showToast(L('चुकीची मास्टर बॅकअप फाईल', 'Invalid Master Backup JSON'));
+        return;
+      }
+      const activeLic = loadPersistedLicense(state.license);
+      userRegistry = obj.registry;
+      saveUserRegistry();
+      userRegistry.users.forEach(u => {
+        const uData = Object.assign(createCleanUserState(u, 0), obj.accounts[u.id] || {}, { license: activeLic });
+        localStorage.setItem(getUserStorageKey(u.id), JSON.stringify(uData));
+      });
+      state = loadStateForUser(userRegistry.activeUserId);
+      renderAll();
+      showToast(L('सर्व वापरकर्ता खाती रिस्टोअर झाली!', 'All user accounts restored!'));
+    } catch (err) {
+      showToast(L('बॅकअप रिस्टोअर त्रुटी', 'Backup restore failed'));
+    }
+  };
+  r.readAsText(f);
+}
+
 /* ==================== 8. SETTINGS & BACKUP ==================== */
 function renderSettings() {
   const lic = getLicenseStatus();
@@ -3132,7 +3615,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('स्टोरेज वापर', 'Storage Used')}: ${getStorageUsedKB()} KB / 5,120 KB</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v3.3 Pro</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.0 Multi-User</span>
         </div>
       </div>
     </div>
