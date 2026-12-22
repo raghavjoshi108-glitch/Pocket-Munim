@@ -688,7 +688,7 @@
 <body>
 
 <div id="toast" class="toast"></div>
-<div id="corner-version-badge" class="corner-version num" onclick="registerSecretTap()" title="Pocket Munim Pro Version"><span class="ver-dot"></span><span>v4.4 • ULTRA PRO</span></div>
+<div id="corner-version-badge" class="corner-version num" onclick="registerSecretTap()" title="Pocket Munim Pro Version"><span class="ver-dot"></span><span>v4.5 • ULTRA PRO</span></div>
 
 <!-- Lightbox -->
 <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
@@ -2367,7 +2367,7 @@ function advanceOrderStage(orderId, nextStage) {
       <b>${escHtml(L(o.custMr, o.custEn))}</b> — ${escHtml(L(o.ornamentMr, o.ornamentEn))} (${o.purity})
     </p>
     <div class="form-grid">
-      <div class="field"><label>${L('अंतिम तयार वजन (ग्रॅम)', 'Final Finished Weight (g)')}</label><input id="del-wt" type="number" step="0.01" class="input num" value="${o.targetWeight}" /></div>
+      <div class="field"><label>${L('अंतिम तयार वजन (ग्रॅम)', 'Final Finished Weight (g)')}</label><input id="del-wt" type="number" step="0.01" class="input num" value="${o.targetWeight}" oninput="recalcOrderDeliveryBal(${o.lockedRate}, ${o.makingCharges}, ${o.oldGoldWeight}, ${o.advancePaid})" /></div>
       <div class="field"><label>${L('बाकी जमा होणारी रक्कम (₹)', 'Balance Amount Collected (₹)')}</label><input id="del-bal" type="number" class="input num" value="${balDue}" /></div>
       <div class="field"><label>${L('पेमेंट पद्धत', 'Payment Mode')}</label>
         <select id="del-mode" class="input"><option value="Cash">${L('रोख', 'Cash')}</option><option value="UPI">${L('UPI / बँक', 'UPI / Bank')}</option></select>
@@ -2376,6 +2376,13 @@ function advanceOrderStage(orderId, nextStage) {
     <button class="btn btn-green" style="width:100%;margin-top:16px;" onclick="completeOrderDelivery('${o.id}')">${L('डिलिव्हरी पूर्ण करा व रक्कम जमा करा', 'Confirm Delivery & Log Cash In')}</button>
   `;
   document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function recalcOrderDeliveryBal(rate, making, oldGold, advance) {
+  const wt = parseFloat(document.getElementById('del-wt')?.value) || 0;
+  const est = Math.max(0, Math.round(wt * Number(rate || 0)) + Number(making || 0) - Math.round(Number(oldGold || 0) * Number(rate || 0)));
+  const balEl = document.getElementById('del-bal');
+  if (balEl) balEl.value = Math.max(0, est - Number(advance || 0));
 }
 
 function completeOrderDelivery(orderId) {
@@ -2631,15 +2638,47 @@ function releaseGirvi(id) {
   const g = state.girvi.find(x => x.id === id);
   if (!g) return;
   const m = calcGirviMetrics(g);
+  const box = document.getElementById('modal-box');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 class="serif" style="margin:0;">${g.noInterest ? L('उधार परतफेड व खाते बंद', 'Close No-Interest Loan') : L('गिरवी सोडवणे व खाते बंद', 'Release Gold & Close Pledge')}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div style="background:var(--bg-subtle);padding:12px;border-radius:12px;margin-bottom:14px;font-size:13px;">
+      <div><strong>${escHtml(L(g.nameMr, g.nameEn))}</strong> — ${escHtml(L(g.itemMr, g.itemEn))} ${g.weight > 0 ? `(${g.weight} g)` : ''}</div>
+      <div class="num" style="margin-top:4px;color:var(--text-secondary);">
+        ${L('मुद्दल', 'Principal')}: ${fmtINR(g.principal)} • ${L('व्याज', 'Interest')}: ${fmtINR(m.interestDue)} • <strong>${L('एकूण देय', 'Total Due')}: ${fmtINR(m.totalPayable)}</strong>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>${L('अंतिम जमा रक्कम (₹)', 'Final Settlement Collected (₹)')}</label><input id="rel-gv-amt" type="number" class="input num" value="${m.totalPayable}" /></div>
+      <div class="field"><label>${L('पेमेंट पद्धत', 'Payment Mode')}</label>
+        <select id="rel-gv-mode" class="input"><option value="Cash">${L('रोख', 'Cash')}</option><option value="UPI">${L('UPI / बँक', 'UPI / Bank')}</option></select>
+      </div>
+    </div>
+    <button class="btn btn-green" style="width:100%;margin-top:16px;" onclick="confirmReleaseGirvi('${g.id}')">${L('खाते बंद करा व रक्कम जमा करा', 'Confirm Settlement & Close')}</button>
+  `;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function confirmReleaseGirvi(id) {
+  const g = state.girvi.find(x => x.id === id);
+  if (!g) return;
+  const collected = parseFloat(document.getElementById('rel-gv-amt').value);
+  if (!isFinite(collected) || collected < 0) { showToast(L('योग्य रक्कम टाका', 'Enter valid amount')); return; }
+  const mode = document.getElementById('rel-gv-mode').value;
   g.status = 'closed';
-  state.transactions.push({
-    id: uid('tx'), date: todayStr(), type: 'in', module: 'girvi', mode: 'Cash', amount: m.totalPayable,
-    noteMr: `${g.noInterest ? 'उधार परतफेड' : 'सोने परत व गिरवी बंद'}: ${g.nameMr}`,
-    noteEn: `${g.noInterest ? 'No-Interest Loan Repaid' : 'Gold Released & Closed'}: ${g.nameEn}`, photo: ''
-  });
+  if (collected > 0) {
+    state.transactions.push({
+      id: uid('tx'), date: todayStr(), type: 'in', module: 'girvi', mode, amount: collected,
+      noteMr: `${g.noInterest ? 'उधार परतफेड' : 'सोने परत व गिरवी बंद'}: ${g.nameMr}`,
+      noteEn: `${g.noInterest ? 'No-Interest Loan Repaid' : 'Gold Released & Closed'}: ${g.nameEn}`, photo: ''
+    });
+  }
   saveState();
+  closeModal();
   renderAll();
-  showToast(L(`खाते बंद! ${fmtINR(m.totalPayable)} जमा झाले.`, `Closed! ${fmtINR(m.totalPayable)} collected.`));
+  showToast(L(`खाते बंद! ${fmtINR(collected)} जमा झाले.`, `Closed! ${fmtINR(collected)} collected.`));
 }
 
 /* ==================== 4. AGRICULTURE / FARM ==================== */
@@ -3649,7 +3688,7 @@ function saveUserAccount(userId) {
   } else {
     const newId = uid('usr');
     const openCash = parseFloat(document.getElementById('mu-open')?.value) || 0;
-    const meta = { id: newId, nameMr: mr || en, nameEn: en || mr, role: 'user', pin, active: true, createdAt: todayStr() };
+    const meta = { id: newId, nameMr: name, nameEn: name, role: 'user', pin, active: true, createdAt: todayStr() };
     userRegistry.users.push(meta);
     saveUserRegistry();
     const cleanState = createCleanUserState(meta, openCash);
@@ -3781,7 +3820,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.4 Ultra Pro</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.5 Ultra Pro</span>
         </div>
       </div>
     </div>
@@ -3841,7 +3880,8 @@ function importJsonBackup(input) {
     try {
       const obj = JSON.parse(e.target.result);
       const activeLic = Object.assign({}, state.license);
-      state = Object.assign(createDefaultState(), obj, { license: activeLic });
+      const activePin = state.pin;
+      state = Object.assign(createDefaultState(), obj, { license: activeLic, pin: activePin });
       if (saveState()) {
         renderAll();
         showToast(L('बॅकअप यशस्वीरित्या रिस्टोअर झाला!', 'Backup restored!'));
@@ -4104,14 +4144,16 @@ function printClosingPdf(period, label) {
       <tr>
         <th>${L('एकूण पैसे आले (In)', 'Total Money In')}</th>
         <th>${L('एकूण पैसे गेले (Out)', 'Total Money Out')}</th>
-        <th>${L('निव्वळ व्यवहार', 'Net Flow')}</th>
-        <th>${L('एकूण रोख शिल्लक', 'Cash Reserve')}</th>
+        <th>${L('गल्ल्यातील रोख (Cash)', 'Cash Drawer')}</th>
+        <th>${L('बँक / UPI शिल्लक', 'Bank / UPI')}</th>
+        <th>${L('एकूण निधी', 'Total Reserve')}</th>
       </tr>
       <tr>
         <td><strong>${fmtINR(d.totIn)}</strong></td>
         <td><strong>${fmtINR(d.totOut)}</strong></td>
-        <td><strong>${fmtINR(d.totIn - d.totOut)}</strong></td>
         <td><strong>${fmtINR(d.cashInHand)}</strong></td>
+        <td><strong>${fmtINR(d.bankUpiBalance || 0)}</strong></td>
+        <td><strong>${fmtINR(d.totalReserve || d.cashInHand)}</strong></td>
       </tr>
     </table>
 
