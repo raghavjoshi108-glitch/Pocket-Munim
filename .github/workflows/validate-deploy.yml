@@ -1,0 +1,148 @@
+name: Validate & Deploy Pocket Munim Pro PWA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Pull-request checks must never cancel (or be cancelled by) a production deploy.
+# PRs get their own group per PR; everything else shares "pages" and is never cancelled mid-deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: Validate PWA, Syntax & Guardrails
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify required PWA files exist
+        run: |
+          for file in index.html manifest.json sw.js icon-192.png icon-512.png; do
+            if [ ! -f "$file" ]; then
+              echo "::error file=$file::Missing required PWA file: $file"
+              exit 1
+            fi
+          done
+
+      - name: Syntax-check inline JavaScript and sw.js
+        run: |
+          node -e '
+            const fs = require("fs");
+            const vm = require("vm");
+            const html = fs.readFileSync("index.html", "utf8");
+            const match = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!match) throw new Error("Missing <script> block in index.html");
+            new vm.Script(match[1], { filename: "index.html" });
+            const sw = fs.readFileSync("sw.js", "utf8");
+            new vm.Script(sw, { filename: "sw.js" });
+            console.log("JS syntax OK in index.html and sw.js");
+          '
+
+      - name: Validate manifest.json and PNG icon dimensions (zero-dependency)
+        run: |
+          python3 - << 'EOF'
+          import json, struct
+
+          with open("manifest.json", "r", encoding="utf-8") as f:
+              manifest = json.load(f)
+
+          assert manifest.get("start_url"), "manifest.json missing start_url"
+          assert manifest.get("display") == "standalone", "manifest.json display must be standalone"
+
+          icons = {ic["sizes"]: ic["src"] for ic in manifest.get("icons", [])}
+          for size_str, fname in [("192x192", "icon-192.png"), ("512x512", "icon-512.png")]:
+              assert size_str in icons, f"manifest.json missing {size_str} icon"
+              w, h = map(int, size_str.split("x"))
+              with open(fname, "rb") as imgf:
+                  header = imgf.read(24)
+              assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{fname} is not a valid PNG"
+              actual_w, actual_h = struct.unpack(">II", header[16:24])
+              assert (actual_w, actual_h) == (w, h), f"{fname} expected {(w, h)}, got {(actual_w, actual_h)}"
+
+          print("manifest.json and PNG icons verified")
+          EOF
+
+      - name: Enforce IST local dates, storage guard & README hygiene
+        run: |
+          python3 - << 'EOF'
+          import os
+
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+
+          assert "toISOString().slice(0, 10)" not in html, "UTC toISOString() date slicing detected"
+          assert "function ymd(d)" in html, "Local ymd() date helper missing"
+          assert 'rel="manifest"' in html, "index.html does not link manifest.json"
+          assert "serviceWorker.register" in html, "index.html does not register sw.js"
+          assert "QuotaExceededError" in html, "Storage quota guard missing"
+
+          if os.path.exists("README.md"):
+              with open("README.md", "r", encoding="utf-8") as f:
+                  readme = f.read()
+              assert "9999" not in readme, "README.md must not expose Developer PIN"
+              assert "7 times" not in readme, "README.md must not expose hidden console trigger"
+
+          print("Guardrail checks passed")
+          EOF
+
+      - name: Check sw.js CACHE_VERSION reminder
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            if git diff --name-only HEAD~1 HEAD | grep -qx "index.html"; then
+              PREV_VER=$(git show HEAD~1:sw.js | grep -oE "CACHE_VERSION\s*=\s*['\"][^'\"]+['\"]" || true)
+              CURR_VER=$(grep -oE "CACHE_VERSION\s*=\s*['\"][^'\"]+['\"]" sw.js || true)
+              if [ -n "$PREV_VER" ] && [ "$PREV_VER" = "$CURR_VER" ]; then
+                echo "::warning file=sw.js::index.html changed without bumping CACHE_VERSION in sw.js ($CURR_VER). Bump CACHE_VERSION so installed PWAs refresh."
+              else
+                echo "Service worker cache version updated: $PREV_VER -> $CURR_VER"
+              fi
+            fi
+          fi
+
+      # README.md is deliberately NOT published: it is developer documentation, not part of the app.
+      - name: Stage clean site artifact (exclude .github, docs & hidden files)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p _site
+          cp index.html manifest.json sw.js icon-192.png icon-512.png _site/
+          touch _site/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
