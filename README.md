@@ -1,11 +1,11 @@
 # Pocket Munim Pro (पॉकेट मुनीम प्रो)
 
-Corporate offline-first bilingual (**Marathi / English**) enterprise & family treasury PWA with isolated multi-account workspaces.
+Offline-first bilingual (**Marathi / English**) multi-account enterprise & family treasury PWA with Apple-style Ultra Pro display polish.
 
 ## Features
-- **Discreet PIN-Routed Multi-Account Access:** Each user signs in using their unique 4-digit security PIN directly into their own isolated ledger—without exposing account directories or role structures on the sign-in screen.
-- **Complete Treasury & Operations Suite:** Gold Shop & Ornament Order Book, Gold Pledge (Girvi) with duration & no-interest options, Agriculture / Farm operations, Vehicles & Staff payroll, Home & Kids tracking, Bank CSV Importer, Document Vault, and A4 Print-to-PDF Day/Monthly Closing.
-- **Corporate Pro Display UX:** 1-tap Mobile / Desktop view switcher and Executive Porcelain Light / Obsidian Pro Dark theme.
+- **Discreet PIN-Routed Multi-Account Access:** Each account unlocks directly into its own isolated local ledger via its unique 4-digit PIN, with a 30-second brute-force lockout after 5 failed attempts.
+- **Complete Treasury & Operations Suite:** Gold Shop & Ornament Order Book, Gold Pledge (Girvi) with duration & no-interest options, Agriculture / Farm, Vehicles & Staff payroll, Home & Kids, Bank CSV Importer, Document Vault, and A4 Print-to-PDF Day/Monthly Closing.
+- **Ultra Pro Display & Dual Themes:** Mobile / Desktop layout toggle, Ultra Pro display enhancement layer, Porcelain Light / Obsidian Dark themes, and 1-tap Reload.
 
-## Deployment
-Upload the repository contents to GitHub Pages, Netlify Drop, Vercel, or Cloudflare Pages over HTTPS and select **Install App** / **Add to Home Screen** on your device.
+## Deployment (GitHub Pages)
+Upload the exact root files (`index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `README.md`, and `.github/workflows/ci-deploy.yml`) to your `main` branch and set **Settings → Pages → Source** to **GitHub Actions**.

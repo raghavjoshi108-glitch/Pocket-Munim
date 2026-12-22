@@ -688,7 +688,7 @@
 <body>
 
 <div id="toast" class="toast"></div>
-<div id="corner-version-badge" class="corner-version num" onclick="registerSecretTap()" title="Pocket Munim Pro Version"><span class="ver-dot"></span><span>v4.5 • ULTRA PRO</span></div>
+<div id="corner-version-badge" class="corner-version num" onclick="registerSecretTap()" title="Pocket Munim Pro Version"><span class="ver-dot"></span><span>v4.6 • ULTRA PRO</span></div>
 
 <!-- Lightbox -->
 <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
@@ -746,7 +746,7 @@
       <button class="key-btn" onclick="backPin()">⌫</button>
     </div>
     <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <span style="font-size:10.5px;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;" id="pin-footer-note">SECURE LOCAL VAULT</span>
+      <span style="font-size:10.5px;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;" id="pin-footer-note">LOCAL STORAGE VAULT</span>
       <button type="button" class="pill-btn" style="min-height:30px;padding:4px 10px;font-size:11.5px;" onclick="reloadAppPanel(this)">
         <svg class="ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         <span id="pin-reload-lbl">Reload</span>
@@ -901,10 +901,14 @@
 <div id="print-sheet"></div>
 
 <script>
+const APP_VERSION = 'v4.6';
 const USERS_REGISTRY_KEY = 'pocket_munim_pro_users_v4';
 const USER_DATA_PREFIX = 'pocket_munim_pro_v4_data_';
 const LEGACY_STORAGE_KEY = 'pocket_munim_pro_v33';
 const LIC_STORAGE_KEY = 'pocket_munim_pro_lic_v33';
+const PIN_LOCKOUT_KEY = 'pocket_munim_pro_pin_lock_v4';
+const PIN_MAX_ATTEMPTS = 5;
+const PIN_LOCKOUT_MS = 30000;
 const DEV_PIN = '9999';
 const SECRET_SALT = 'PMPRO2026GOLD';
 
@@ -931,6 +935,12 @@ function escHtml(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+function safeImgSrc(src) {
+  return (typeof src === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(src)) ? src : '';
+}
+function safeDocHref(src) {
+  return (typeof src === 'string' && /^data:(image\/(png|jpeg|jpg|webp|gif)|application\/pdf);base64,[A-Za-z0-9+/=]+$/i.test(src)) ? src : '#';
 }
 function fmtINR(n) {
   const val = Math.round(Number(n || 0));
@@ -1167,13 +1177,60 @@ function getUserStorageKey(userId) {
   return USER_DATA_PREFIX + userId;
 }
 
+const ARRAY_STATE_KEYS = [
+  'ornaments', 'workerTypes', 'vehicleTypes', 'vehicles', 'workers',
+  'girvi', 'orders', 'feeReminders', 'vaultDocs', 'transactions'
+];
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function validateAccountBackupObject(obj) {
+  if (!isPlainObject(obj)) return false;
+  if (obj.format === 'pocket_munim_pro_master_v4') return false;
+  // Must contain a valid transactions array and valid profile object (rejects random JSON & null lists)
+  if (!Array.isArray(obj.transactions)) return false;
+  if (!isPlainObject(obj.profile)) return false;
+  for (const key of ARRAY_STATE_KEYS) {
+    if (key in obj) {
+      if (!Array.isArray(obj[key])) return false;
+      if (!obj[key].every(item => isPlainObject(item))) return false;
+    }
+  }
+  return true;
+}
+
+function sanitizeAccountState(parsed, def, meta) {
+  const safeParsed = isPlainObject(parsed) ? parsed : {};
+  const merged = Object.assign({}, def, safeParsed);
+  merged.profile = Object.assign({}, def.profile, isPlainObject(safeParsed.profile) ? safeParsed.profile : {});
+  merged.license = loadPersistedLicense(Object.assign({}, def.license, isPlainObject(safeParsed.license) ? safeParsed.license : {}));
+  for (const key of ARRAY_STATE_KEYS) {
+    const val = safeParsed[key];
+    if (Array.isArray(val)) {
+      merged[key] = val.filter(item => isPlainObject(item));
+    } else {
+      merged[key] = def[key];
+    }
+  }
+  merged.pin = (meta && meta.pin) || (typeof merged.pin === 'string' && /^\d{4}$/.test(merged.pin) ? merged.pin : def.pin);
+  merged.openingCashBalance = Number(merged.openingCashBalance);
+  if (!isFinite(merged.openingCashBalance)) {
+    merged.openingCashBalance = meta && meta.role === 'admin' ? 50000 : 0;
+  }
+  if (typeof merged.ultraPro !== 'boolean') merged.ultraPro = true;
+  if (merged.lang !== 'mr' && merged.lang !== 'en') merged.lang = 'mr';
+  if (merged.theme !== 'light' && merged.theme !== 'dark') merged.theme = 'light';
+  return merged;
+}
+
 function loadUserRegistry() {
   const t = todayStr();
   const defaultRegistry = {
     activeUserId: 'usr_admin',
     users: [
-      { id: 'usr_admin', nameMr: 'मुख्य प्रशासक', nameEn: 'Administrator', role: 'admin', pin: '1234', active: true, createdAt: t },
-      { id: 'usr_2', nameMr: 'वापरकर्ता 2', nameEn: 'User 2', role: 'user', pin: '2222', active: true, createdAt: t }
+      { id: 'usr_admin', nameMr: 'मुख्य प्रशासक', nameEn: 'Administrator', role: 'admin', pin: '1234', active: true, createdAt: t }
     ]
   };
   try {
@@ -1184,7 +1241,7 @@ function loadUserRegistry() {
       if (legacy) {
         try {
           const parsedLegacy = JSON.parse(legacy);
-          if (parsedLegacy && parsedLegacy.pin) {
+          if (isPlainObject(parsedLegacy) && typeof parsedLegacy.pin === 'string' && /^\d{4}$/.test(parsedLegacy.pin)) {
             defaultRegistry.users[0].pin = parsedLegacy.pin;
           }
           localStorage.setItem(getUserStorageKey('usr_admin'), legacy);
@@ -1194,7 +1251,9 @@ function loadUserRegistry() {
       return defaultRegistry;
     }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed.users) || parsed.users.length === 0) return defaultRegistry;
+    if (!isPlainObject(parsed) || !Array.isArray(parsed.users) || parsed.users.length === 0) return defaultRegistry;
+    parsed.users = parsed.users.filter(u => isPlainObject(u) && typeof u.id === 'string' && /^\d{4}$/.test(String(u.pin || '')));
+    if (parsed.users.length === 0) return defaultRegistry;
     if (!parsed.users.some(u => u.role === 'admin')) {
       parsed.users[0].role = 'admin';
     }
@@ -1231,7 +1290,10 @@ function isPrimaryAdminUser() {
 function loadPersistedLicense(fallbackLic) {
   try {
     const raw = localStorage.getItem(LIC_STORAGE_KEY);
-    if (raw) return Object.assign({}, fallbackLic, JSON.parse(raw));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (isPlainObject(parsed)) return Object.assign({}, fallbackLic, parsed);
+    }
   } catch (e) {}
   return fallbackLic;
 }
@@ -1243,29 +1305,20 @@ function savePersistedLicense(lic) {
 
 function loadStateForUser(userId) {
   const meta = userRegistry.users.find(u => u.id === userId) || userRegistry.users[0];
+  const def = meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
   try {
-    const def = meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
     const raw = localStorage.getItem(getUserStorageKey(meta.id));
     if (!raw) {
       def.pin = meta.pin || def.pin;
       def.license = loadPersistedLicense(def.license);
-      savePersistedLicense(def.license);
+      if (!localStorage.getItem(LIC_STORAGE_KEY)) savePersistedLicense(def.license);
       try { localStorage.setItem(getUserStorageKey(meta.id), JSON.stringify(def)); } catch (e) {}
       return def;
     }
     const parsed = JSON.parse(raw);
-    const merged = Object.assign(def, parsed, {
-      profile: Object.assign(def.profile, parsed.profile || {}),
-      license: loadPersistedLicense(Object.assign(def.license, parsed.license || {}))
-    });
-    merged.pin = meta.pin || merged.pin;
-    if (typeof merged.openingCashBalance !== 'number' || isNaN(merged.openingCashBalance)) {
-      merged.openingCashBalance = meta.role === 'admin' ? 50000 : 0;
-    }
-    savePersistedLicense(merged.license);
-    return merged;
+    return sanitizeAccountState(parsed, def, meta);
   } catch (e) {
-    return meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
+    return def;
   }
 }
 
@@ -1332,22 +1385,124 @@ function showToast(msg) {
   el._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
 }
 
-/* License & Clock Tamper Check */
+/* License & Clock Tamper Check (Saves ONLY when calendar date changes) */
 function getLicenseStatus() {
   const lic = state.license;
   const today = todayStr();
   if (lic.lastSeenDate && today < lic.lastSeenDate) {
     return { valid: false, reason: 'clock', daysLeft: 0 };
   }
-  lic.lastSeenDate = today;
-  saveState();
+  if (lic.lastSeenDate !== today) {
+    lic.lastSeenDate = today;
+    savePersistedLicense(lic);
+  }
   const expiryDate = addDaysStr(lic.activatedOn, lic.days);
   const daysLeft = diffDays(today, expiryDate);
   return { valid: daysLeft >= 0, daysLeft, expiryDate };
 }
 
+/* PIN Brute-Force Lockout State (30s lockout after 5 consecutive misses) */
+let pinLockTimer = null;
+let defaultPinPromptShown = false;
+
+function getPinLockState() {
+  try {
+    const raw = localStorage.getItem(PIN_LOCKOUT_KEY);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      if (isPlainObject(obj)) {
+        return { fails: Number(obj.fails || 0), lockUntil: Number(obj.lockUntil || 0) };
+      }
+    }
+  } catch (e) {}
+  return { fails: 0, lockUntil: 0 };
+}
+function savePinLockState(obj) {
+  try {
+    localStorage.setItem(PIN_LOCKOUT_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
+function updatePinLockoutUI() {
+  const errEl = document.getElementById('pin-err');
+  const lockState = getPinLockState();
+  const remMs = lockState.lockUntil - Date.now();
+  if (remMs > 0) {
+    const secs = Math.ceil(remMs / 1000);
+    if (errEl) {
+      errEl.textContent = L(`जास्त चुकीचे प्रयत्न! कृपया ${secs} सेकंद थांबा.`, `Too many failed attempts! Locked for ${secs}s.`);
+    }
+    if (!pinLockTimer) {
+      pinLockTimer = setInterval(() => {
+        const cur = getPinLockState();
+        const left = cur.lockUntil - Date.now();
+        const el = document.getElementById('pin-err');
+        if (left <= 0) {
+          clearInterval(pinLockTimer);
+          pinLockTimer = null;
+          savePinLockState({ fails: 0, lockUntil: 0 });
+          if (el) el.textContent = '';
+        } else if (el) {
+          const s = Math.ceil(left / 1000);
+          el.textContent = L(`जास्त चुकीचे प्रयत्न! कृपया ${s} सेकंद थांबा.`, `Too many failed attempts! Locked for ${s}s.`);
+        }
+      }, 500);
+    }
+    return true;
+  }
+  if (pinLockTimer) {
+    clearInterval(pinLockTimer);
+    pinLockTimer = null;
+  }
+  return false;
+}
+
+function openDefaultPinChangePrompt() {
+  const box = document.getElementById('modal-box');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span class="badge badge-amber">${L('सुरक्षा शिफारस', 'SECURITY RECOMMENDED')}</span>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <h3 class="serif" style="margin:0 0 6px;">${L('डिफॉल्ट पिन (1234) बदला', 'Change Default PIN (1234)')}</h3>
+    <p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">
+      ${L('खात्याच्या सुरक्षेसाठी तुमचा स्वतःचा नवीन 4-अंकी प्रशासक पिन सेट करा.', 'For account safety, replace the default 1234 PIN with your own private 4-digit PIN.')}
+    </p>
+    <div class="field" style="margin-bottom:14px;">
+      <label>${L('नवीन 4-अंकी पिन', 'New 4-Digit PIN')}</label>
+      <input id="first-new-pin" maxlength="4" type="password" inputmode="numeric" class="input num" placeholder="••••" />
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-gold" style="flex:1;" onclick="applyFirstRunPinChange()">${L('नवीन पिन जतन करा', 'Save New PIN')}</button>
+      <button class="btn btn-outline" onclick="closeModal()">${L('नंतर करू', 'Later')}</button>
+    </div>
+  `;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function applyFirstRunPinChange() {
+  const p = (document.getElementById('first-new-pin')?.value || '').trim();
+  if (!/^\d{4}$/.test(p)) {
+    showToast(L('4 अंकी नंबर पिन टाका', 'Enter a valid 4-digit PIN'));
+    return;
+  }
+  if (p === '1234') {
+    showToast(L('कृपया 1234 पेक्षा वेगळा पिन निवडा', 'Please choose a PIN other than 1234'));
+    return;
+  }
+  if (userRegistry.users.some(x => x.id !== userRegistry.activeUserId && String(x.pin) === p)) {
+    showToast(L('हा पिन दुसऱ्या खात्यासाठी वापरला आहे.', 'PIN already in use by another account.'));
+    return;
+  }
+  state.pin = p;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast(L('नवीन सुरक्षा पिन जतन झाला!', 'New security PIN saved!'));
+}
+
 function lockAndSwitchUser() {
   adminImpersonatingFromId = null;
+  parsedCsvRows = [];
   unlocked = false;
   pinBuffer = '';
   currentRoute = 'home';
@@ -1358,6 +1513,7 @@ function lockAndSwitchUser() {
 function inspectUserAccount(targetUserId) {
   const adminMeta = getActiveUserMeta();
   if (!adminMeta || adminMeta.role !== 'admin' || targetUserId === adminMeta.id) return;
+  parsedCsvRows = [];
   adminImpersonatingFromId = adminMeta.id;
   userRegistry.activeUserId = targetUserId;
   state = loadStateForUser(targetUserId);
@@ -1368,6 +1524,7 @@ function inspectUserAccount(targetUserId) {
 
 function returnToAdminAccount() {
   if (!adminImpersonatingFromId) return;
+  parsedCsvRows = [];
   userRegistry.activeUserId = adminImpersonatingFromId;
   adminImpersonatingFromId = null;
   state = loadStateForUser(userRegistry.activeUserId);
@@ -1377,6 +1534,14 @@ function returnToAdminAccount() {
 }
 
 function checkLocks() {
+  const activeMetaAlert = getActiveUserMeta();
+  if (activeMetaAlert && activeMetaAlert.role === 'admin' && String(activeMetaAlert.pin) === '1234') {
+    alerts.unshift({
+      level: 'warn', route: 'settings',
+      title: L('डिफॉल्ट पिन (1234) बदला', 'Change Default Admin PIN (1234)'),
+      desc: L('खात्याच्या सुरक्षेसाठी सेटिंग्जमध्ये जाऊन स्वतःचा नवीन 4-अंकी पिन सेट करा.', 'Set a private 4-digit PIN in Settings to protect your account.')
+    });
+  }
   const licStat = getLicenseStatus();
   const licEl = document.getElementById('license-lock');
   const pinEl = document.getElementById('pin-lock');
@@ -1398,7 +1563,8 @@ function checkLocks() {
     document.getElementById('pin-title').textContent = L('अधिकृत प्रवेश (Sign In)', 'Authorized Access');
     document.getElementById('pin-sub').textContent = L('तुमचा वैयक्तिक 4-अंकी सुरक्षा पिन टाका', 'Enter your personal 4-digit security PIN');
     const footEl = document.getElementById('pin-footer-note');
-    if (footEl) footEl.textContent = L('सुरक्षित एन्क्रिप्टेड लोकल व्हॉल्ट', 'SECURE LOCAL VAULT • PRIVATE SESSION');
+    if (footEl) footEl.textContent = L('लोकल स्टोरेज व्हॉल्ट • खाजगी सत्र', 'LOCAL STORAGE VAULT • PRIVATE SESSION');
+    updatePinLockoutUI();
   } else {
     pinEl.style.display = 'none';
   }
@@ -1421,6 +1587,7 @@ function activateLicense() {
 }
 
 function pressPin(d) {
+  if (updatePinLockoutUI()) return;
   if (pinBuffer.length >= 4) return;
   pinBuffer += d;
   updatePinDots();
@@ -1428,8 +1595,19 @@ function pressPin(d) {
     // Silently resolve matching user account from PIN without exposing accounts or roles on login screen
     const matchedUser = userRegistry.users.find(u => String(u.pin) === pinBuffer);
     if (!matchedUser) {
-      document.getElementById('pin-err').textContent = L('चुकीचा पिन! पुन्हा प्रयत्न करा.', 'Invalid Access PIN! Try again.');
-      setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
+      const ls = getPinLockState();
+      ls.fails = (ls.fails || 0) + 1;
+      if (ls.fails >= PIN_MAX_ATTEMPTS) {
+        ls.fails = 0;
+        ls.lockUntil = Date.now() + PIN_LOCKOUT_MS;
+        savePinLockState(ls);
+        updatePinLockoutUI();
+      } else {
+        savePinLockState(ls);
+        const rem = PIN_MAX_ATTEMPTS - ls.fails;
+        document.getElementById('pin-err').textContent = L(`चुकीचा पिन! (${rem} प्रयत्न बाकी)`, `Invalid Access PIN! (${rem} attempts left)`);
+      }
+      setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 320);
       return;
     }
     if (matchedUser.active === false) {
@@ -1437,6 +1615,9 @@ function pressPin(d) {
       setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
       return;
     }
+    savePinLockState({ fails: 0, lockUntil: 0 });
+    if (pinLockTimer) { clearInterval(pinLockTimer); pinLockTimer = null; }
+    parsedCsvRows = [];
     userRegistry.activeUserId = matchedUser.id;
     saveUserRegistry();
     state = loadStateForUser(matchedUser.id);
@@ -1447,6 +1628,10 @@ function pressPin(d) {
     updatePinDots();
     checkLocks();
     renderAll();
+    if (matchedUser.role === 'admin' && String(matchedUser.pin) === '1234' && !defaultPinPromptShown) {
+      defaultPinPromptShown = true;
+      setTimeout(() => openDefaultPinChangePrompt(), 250);
+    }
   }
 }
 function backPin() {
@@ -1597,7 +1782,7 @@ function applyShellPrefs() {
   document.getElementById('rail-tier').textContent = isUltra ? L('अल्ट्रा प्रो डिस्प्ले', 'ULTRA PRO DISPLAY') : L('कॉर्पोरेट ट्रेझरी', 'CORPORATE SUITE');
   const cornerBadge = document.getElementById('corner-version-badge');
   if (cornerBadge) {
-    cornerBadge.innerHTML = `<span class="ver-dot"></span><span>v4.4 • ${isUltra ? 'ULTRA PRO' : 'PRO'}</span>`;
+    cornerBadge.innerHTML = `<span class="ver-dot"></span><span>${APP_VERSION} • ${isUltra ? 'ULTRA PRO' : 'PRO'}</span>`;
   }
   const pillLbl = document.getElementById('active-user-pill-lbl');
   if (pillLbl) {
@@ -1746,7 +1931,7 @@ function getCriticalAlerts() {
     if (Number(w.advance) >= Number(w.rate) * 0.5 && Number(w.rate) > 0) {
       alerts.push({
         level: 'warn', route: 'fleet',
-        title: L(`जास्त उचल (Advance): ${escHtml(L(w.nameMr, w.nameEn))}`, `High Worker Advance: ${escHtml(L(w.nameMr, w.nameEn))}`),
+        title: L(`जास्त उचल (Advance): ${L(w.nameMr, w.nameEn)}`, `High Worker Advance: ${L(w.nameMr, w.nameEn)}`),
         desc: L(`एकूण उचल ${fmtINR(w.advance)} घेतली आहे.`, `Advance taken is ${fmtINR(w.advance)}.`)
       });
     }
@@ -1929,8 +2114,8 @@ function renderHome() {
             ${alerts.slice(0, 5).map(a => `
               <div class="alert-item ${a.level}">
                 <div>
-                  <div style="font-weight:700;font-size:14px;">${a.title}</div>
-                  <div style="font-size:12.5px;color:var(--text-secondary);">${a.desc}</div>
+                  <div style="font-weight:700;font-size:14px;">${escHtml(a.title)}</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);">${escHtml(a.desc)}</div>
                 </div>
                 <button class="btn btn-outline btn-sm" onclick="navigate('${a.route}')">${L('पहा', 'View')}</button>
               </div>
@@ -1950,7 +2135,7 @@ function renderHome() {
             </div>
             <div>
               <div style="font-weight:700;font-size:16px;">${L('सोन्याचे दुकान', 'Gold Shop')}</div>
-              <div style="font-size:12.5px;color:var(--text-muted);">${L(state.profile.shopMr, state.profile.shopEn)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">${escHtml(L(state.profile.shopMr, state.profile.shopEn))}</div>
             </div>
             <div style="padding-top:10px;border-top:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:12px;color:var(--text-secondary);">${L('आजचा निव्वळ व्यवहार', "Today's Net")}</span>
@@ -2006,11 +2191,11 @@ function renderHome() {
           <div class="card card-hover module-card" onclick="navigate('home_kids')">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div class="squircle">${ICONS.family}</div>
-              <span class="badge badge-neutral">${L(state.profile.homeMr, state.profile.homeEn)}</span>
+              <span class="badge badge-neutral">${escHtml(L(state.profile.homeMr, state.profile.homeEn))}</span>
             </div>
             <div>
               <div style="font-weight:700;font-size:16px;">${L('घर आणि मुले', 'Home & Kids')}</div>
-              <div style="font-size:12.5px;color:var(--text-muted);">${L(state.profile.child1Mr, state.profile.child1En)} & ${L(state.profile.child2Mr, state.profile.child2En)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">${escHtml(L(state.profile.child1Mr, state.profile.child1En))} & ${escHtml(L(state.profile.child2Mr, state.profile.child2En))}</div>
             </div>
             <div style="padding-top:10px;border-top:1px solid var(--border-hairline);display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:12px;color:var(--text-secondary);">${L('एकूण घर व शाळा खर्च', 'Total Home Spend')}</span>
@@ -2085,10 +2270,10 @@ function renderShop() {
           ${shopTxs.length === 0 ? `<p style="color:var(--text-muted);">${L('अद्याप नोंद नाही.', 'No entries yet.')}</p>` : shopTxs.slice().reverse().map(tx => `
             <div class="tx-row">
               <div style="display:flex;align-items:center;gap:10px;">
-                ${tx.photo ? `<img src="${tx.photo}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
+                ${safeImgSrc(tx.photo) ? `<img src="${safeImgSrc(tx.photo)}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
                 <div>
                   <div style="font-weight:600;">${escHtml(L(tx.noteMr, tx.noteEn))}</div>
-                  <div style="font-size:12px;color:var(--text-muted);" class="num">${tx.date} • ${tx.mode || 'Cash'} ${tx.weight ? `• ${tx.weight} g` : ''} ${tx.purity ? `• ${tx.purity}` : ''}</div>
+                  <div style="font-size:12px;color:var(--text-muted);" class="num">${escHtml(tx.date)} • ${escHtml(tx.mode || 'Cash')} ${tx.weight ? `• ${escHtml(tx.weight)} g` : ''} ${tx.purity ? `• ${escHtml(tx.purity)}` : ''}</div>
                 </div>
               </div>
               <div class="num" style="font-weight:700;color:${tx.type==='in'?'var(--green)':'var(--red)'};">${tx.type==='in'?'+':'-'}${fmtINR(tx.amount)}</div>
@@ -2121,18 +2306,18 @@ function renderShop() {
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                   <div>
                     <div style="font-weight:700;font-size:16px;">${escHtml(L(o.custMr, o.custEn))}</div>
-                    <div style="font-size:12.5px;color:var(--text-muted);" class="num">${o.phone || ''} • ${L('ऑर्डर तारीख', 'Ordered')}: ${o.orderDate}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);" class="num">${escHtml(o.phone || '')} • ${L('ऑर्डर तारीख', 'Ordered')}: ${escHtml(o.orderDate)}</div>
                   </div>
                   <span class="badge ${st.cls}">${L(st.mr, st.en)}</span>
                 </div>
 
                 <div style="background:var(--bg-subtle);padding:10px 12px;border-radius:12px;">
                   <div style="display:flex;justify-content:space-between;font-weight:700;">
-                    <span>${escHtml(L(o.ornamentMr, o.ornamentEn))} (${o.purity})</span>
-                    <span class="num">${o.targetWeight} g @ ${fmtINR(o.lockedRate)}/g</span>
+                    <span>${escHtml(L(o.ornamentMr, o.ornamentEn))} (${escHtml(o.purity)})</span>
+                    <span class="num">${escHtml(o.targetWeight)} g @ ${fmtINR(o.lockedRate)}/g</span>
                   </div>
                   <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">
-                    ${L('कारागीर', 'Karigar')}: <b>${o.karigar || '-'}</b> ${o.oldGoldWeight > 0 ? `• ${L('जुने सोने मोड', 'Old Gold')}: ${o.oldGoldWeight} g` : ''}
+                    ${L('कारागीर', 'Karigar')}: <b>${escHtml(o.karigar || '-')}</b> ${o.oldGoldWeight > 0 ? `• ${L('जुने सोने मोड', 'Old Gold')}: ${escHtml(o.oldGoldWeight)} g` : ''}
                   </div>
                   ${o.notesMr || o.notesEn ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${escHtml(L(o.notesMr, o.notesEn))}</div>` : ''}
                 </div>
@@ -2154,7 +2339,7 @@ function renderShop() {
 
                 <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border-hairline);flex-wrap:wrap;gap:8px;">
                   <span class="badge ${o.status==='delivered'?'badge-neutral':(dLeft<0?'badge-red':(dLeft<=2?'badge-amber':'badge-gold'))} num">
-                    ${L('डिलिव्हरी तारीख', 'Expected Delivery')}: ${o.deliveryDate}
+                    ${L('डिलिव्हरी तारीख', 'Expected Delivery')}: ${escHtml(o.deliveryDate)}
                     ${o.status!=='delivered' ? (dLeft < 0 ? ` (${Math.abs(dLeft)}d ${L('उशीर', 'Late')})` : ` (${dLeft}d)`) : ''}
                   </span>
                   ${st.next ? `
@@ -2179,8 +2364,8 @@ function renderShop() {
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             ${state.ornaments.map(o => `
               <span class="pill-btn">
-                <span>${L(o.mr, o.en)}</span>
-                <span style="color:var(--red);margin-left:6px;cursor:pointer;" onclick="deleteOrnamentPreset('${o.id}')">✕</span>
+                <span>${escHtml(L(o.mr, o.en))}</span>
+                <span style="color:var(--red);margin-left:6px;cursor:pointer;" onclick="deleteOrnamentPreset('${escHtml(o.id)}')">✕</span>
               </span>
             `).join('')}
           </div>
@@ -2214,7 +2399,7 @@ function openShopTxModal(type) {
     <div style="margin-bottom:10px;">
       <div class="micro-label" style="margin-bottom:6px;">${L('झटपट दागिना निवडा', 'Quick Select Ornament')}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${state.ornaments.slice(0, 8).map(o => `<button type="button" class="pill-btn" data-orn="${escHtml(L(o.mr, o.en))}" onclick="document.getElementById('sh-item').value=this.dataset.orn">${L(o.mr, o.en)}</button>`).join('')}
+        ${state.ornaments.slice(0, 8).map(o => `<button type="button" class="pill-btn" data-orn="${escHtml(L(o.mr, o.en))}" onclick="document.getElementById('sh-item').value=this.dataset.orn">${escHtml(L(o.mr, o.en))}</button>`).join('')}
       </div>
     </div>
     <div class="form-grid">
@@ -2275,7 +2460,7 @@ function openNewOrderModal() {
       <div class="field"><label>${L('मोबाईल नंबर', 'Mobile Number')}</label><input id="ord-phone" class="input num" /></div>
       <div class="field"><label>${L('दागिन्याचा प्रकार', 'Ornament Item')}</label>
         <select id="ord-item" class="input">
-          ${state.ornaments.map(o => `<option value="${o.mr}|||${o.en}">${L(o.mr, o.en)}</option>`).join('')}
+          ${state.ornaments.map(o => `<option value="${escHtml(o.mr)}|||${escHtml(o.en)}">${escHtml(L(o.mr, o.en))}</option>`).join('')}
         </select>
       </div>
       <div class="field"><label>${L('शुद्धता (Purity)', 'Purity')}</label>
@@ -2364,7 +2549,7 @@ function advanceOrderStage(orderId, nextStage) {
       <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
     </div>
     <p style="font-size:13.5px;color:var(--text-secondary);margin-top:0;">
-      <b>${escHtml(L(o.custMr, o.custEn))}</b> — ${escHtml(L(o.ornamentMr, o.ornamentEn))} (${o.purity})
+      <b>${escHtml(L(o.custMr, o.custEn))}</b> — ${escHtml(L(o.ornamentMr, o.ornamentEn))} (${escHtml(o.purity)})
     </p>
     <div class="form-grid">
       <div class="field"><label>${L('अंतिम तयार वजन (ग्रॅम)', 'Final Finished Weight (g)')}</label><input id="del-wt" type="number" step="0.01" class="input num" value="${o.targetWeight}" oninput="recalcOrderDeliveryBal(${o.lockedRate}, ${o.makingCharges}, ${o.oldGoldWeight}, ${o.advancePaid})" /></div>
@@ -2436,10 +2621,10 @@ function renderGirvi() {
             <div class="card" style="display:flex;flex-direction:column;gap:10px;border-color:${m.isOverdue?'var(--red)':'var(--border-hairline)'};">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                  ${g.photo ? `<img src="${g.photo}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
+                  ${safeImgSrc(g.photo) ? `<img src="${safeImgSrc(g.photo)}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
                   <div>
                     <div style="font-weight:700;font-size:16px;">${escHtml(L(g.nameMr, g.nameEn))}</div>
-                    <div style="font-size:12.5px;color:var(--text-muted);" class="num">${g.phone || ''}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);" class="num">${escHtml(g.phone || '')}</div>
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
@@ -2458,7 +2643,7 @@ function renderGirvi() {
                   <span class="num" style="font-weight:700;">${g.weight > 0 ? g.weight + ' g' : L('विना दागिना', 'No Collateral')}</span>
                 </div>
                 <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;" class="num">
-                  ${L('दिलेली तारीख', 'Lent')}: <b>${g.lentDate}</b> → ${L('परतफेड तारीख', 'Due')}: <b>${m.dueDate}</b> (${m.elapsedDays}d)
+                  ${L('दिलेली तारीख', 'Lent')}: <b>${escHtml(g.lentDate)}</b> → ${L('परतफेड तारीख', 'Due')}: <b>${escHtml(m.dueDate)}</b> (${m.elapsedDays}d)
                 </div>
               </div>
 
@@ -2739,10 +2924,10 @@ function renderFarm() {
         ${farmTxs.slice().reverse().map(tx => `
           <div class="tx-row">
             <div style="display:flex;align-items:center;gap:10px;">
-              ${tx.photo ? `<img src="${tx.photo}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
+              ${safeImgSrc(tx.photo) ? `<img src="${safeImgSrc(tx.photo)}" class="thumb-img" onclick="openLightbox(this.src)" />` : ''}
               <div>
                 <div style="font-weight:600;">${escHtml(L(tx.noteMr, tx.noteEn))}</div>
-                <div style="font-size:12px;color:var(--text-muted);" class="num">${tx.date} • ${L(tx.seasonMr || 'खरीप', tx.seasonEn || 'Kharif')}</div>
+                <div style="font-size:12px;color:var(--text-muted);" class="num">${escHtml(tx.date)} • ${escHtml(L(tx.seasonMr || 'खरीप', tx.seasonEn || 'Kharif'))}</div>
               </div>
             </div>
             <div class="num" style="font-weight:700;color:${tx.type==='in'?'var(--green)':'var(--red)'};">${tx.type==='in'?'+':'-'}${fmtINR(tx.amount)}</div>
@@ -2834,7 +3019,7 @@ function renderFleet() {
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="pill-btn ${roleFilter==='all'?'gold':''}" onclick="subTab.roleFilter='all';renderAll()">${L('सर्व', 'All')} (${state.workers.length})</button>
             ${state.workerTypes.map(wt => `
-              <button class="pill-btn ${roleFilter===wt.id?'gold':''}" onclick="subTab.roleFilter='${wt.id}';renderAll()">${L(wt.mr, wt.en)}</button>
+              <button class="pill-btn ${roleFilter===wt.id?'gold':''}" onclick="subTab.roleFilter='${escHtml(wt.id)}';renderAll()">${escHtml(L(wt.mr, wt.en))}</button>
             `).join('')}
           </div>
           <button class="btn btn-gold btn-sm" onclick="openEditWorkerModal(null)">+ ${L('नवीन कामगार जोडा', 'Add Worker')}</button>
@@ -2848,9 +3033,9 @@ function renderFleet() {
               <div class="card" style="display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                   <div>
-                    <span class="badge badge-gold" style="margin-bottom:5px;">${L(wt.mr, wt.en)}</span>
+                    <span class="badge badge-gold" style="margin-bottom:5px;">${escHtml(L(wt.mr, wt.en))}</span>
                     <div style="font-weight:700;font-size:16px;">${escHtml(L(w.nameMr, w.nameEn))}</div>
-                    <div style="font-size:12px;color:var(--text-muted);" class="num">${w.phone || ''}</div>
+                    <div style="font-size:12px;color:var(--text-muted);" class="num">${escHtml(w.phone || '')}</div>
                   </div>
                   <div style="display:flex;gap:4px;">
                     <button class="btn btn-ghost btn-sm" onclick="openEditWorkerModal('${w.id}')">${ICONS.edit}</button>
@@ -2894,7 +3079,7 @@ function renderFleet() {
               return `
                 <div>
                   <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px;">
-                    <span><b>${L(item.v.nameMr, item.v.nameEn)}</b> <span class="badge badge-neutral">${L(item.vt.mr, item.vt.en)}</span></span>
+                    <span><b>${escHtml(L(item.v.nameMr, item.v.nameEn))}</b> <span class="badge badge-neutral">${escHtml(L(item.vt.mr, item.vt.en))}</span></span>
                     <span class="num" style="font-weight:700;color:var(--gold-primary);">${fmtINR(item.total)}</span>
                   </div>
                   <div style="height:9px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;">
@@ -2911,9 +3096,9 @@ function renderFleet() {
             <div class="card" style="display:flex;flex-direction:column;gap:10px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                 <div>
-                  <span class="badge badge-blue">${L(item.vt.mr, item.vt.en)}</span>
-                  <div style="font-weight:700;font-size:16px;margin-top:4px;">${L(item.v.nameMr, item.v.nameEn)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);" class="num">${item.v.regNo || ''}</div>
+                  <span class="badge badge-blue">${escHtml(L(item.vt.mr, item.vt.en))}</span>
+                  <div style="font-weight:700;font-size:16px;margin-top:4px;">${escHtml(L(item.v.nameMr, item.v.nameEn))}</div>
+                  <div style="font-size:12px;color:var(--text-muted);" class="num">${escHtml(item.v.regNo || '')}</div>
                 </div>
                 <button class="btn btn-gold btn-sm" onclick="openVehicleExpenseModal('${item.v.id}')">+ ${L('खर्च नोंदवा', 'Log Cost')}</button>
               </div>
@@ -2947,7 +3132,7 @@ function renderFleet() {
               <button class="btn btn-gold btn-sm" onclick="addVehicleType()">+ ${L('जोडा', 'Add')}</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              ${state.vehicleTypes.map(t => `<span class="badge badge-blue">${L(t.mr, t.en)}</span>`).join('')}
+              ${state.vehicleTypes.map(t => `<span class="badge badge-blue">${escHtml(L(t.mr, t.en))}</span>`).join('')}
             </div>
           </div>
         </div>
@@ -2985,7 +3170,7 @@ function openEditWorkerModal(id) {
       <div class="field"><label>${L('कामगाराचे नाव', 'Worker Name')}</label><input id="wk-name" class="input" value="${escHtml(L(w.nameMr, w.nameEn))}" /></div>
       <div class="field"><label>${L('कामगार प्रकार (Role)', 'Worker Type / Role')}</label>
         <select id="wk-type" class="input">
-          ${state.workerTypes.map(t => `<option value="${t.id}" ${t.id===w.typeId?'selected':''}>${L(t.mr, t.en)}</option>`).join('')}
+          ${state.workerTypes.map(t => `<option value="${escHtml(t.id)}" ${t.id===w.typeId?'selected':''}>${escHtml(L(t.mr, t.en))}</option>`).join('')}
         </select>
       </div>
       <div class="field"><label>${L('पगार पद्धत', 'Pay Basis')}</label>
@@ -2995,7 +3180,7 @@ function openEditWorkerModal(id) {
         </select>
       </div>
       <div class="field"><label>${L('पगार / मजुरी दर (₹)', 'Rate (₹)')}</label><input id="wk-rate" type="number" class="input num" value="${w.rate}" /></div>
-      <div class="field"><label>${L('मोबाईल नंबर', 'Phone')}</label><input id="wk-phone" class="input num" value="${w.phone || ''}" /></div>
+      <div class="field"><label>${L('मोबाईल नंबर', 'Phone')}</label><input id="wk-phone" class="input num" value="${escHtml(w.phone || '')}" /></div>
     </div>
     <button class="btn btn-gold" style="width:100%;margin-top:16px;" onclick="saveWorker('${id || ''}')">${L('जतन करा', 'Save Worker')}</button>
   `;
@@ -3076,7 +3261,7 @@ function openAddVehicleModal() {
       <div class="field"><label>${L('गाडीचे नाव', 'Vehicle Name')}</label><input id="vh-name" class="input" placeholder="${L('उदा. कार 2 / ट्रॅक्टर', 'e.g. SUV / Tractor')}" /></div>
       <div class="field"><label>${L('वाहन प्रकार', 'Vehicle Type')}</label>
         <select id="vh-type" class="input">
-          ${state.vehicleTypes.map(t => `<option value="${t.id}">${L(t.mr, t.en)}</option>`).join('')}
+          ${state.vehicleTypes.map(t => `<option value="${escHtml(t.id)}">${escHtml(L(t.mr, t.en))}</option>`).join('')}
         </select>
       </div>
       <div class="field"><label>${L('गाडी नंबर (ऐच्छिक)', 'Registration No.')}</label><input id="vh-reg" class="input num" placeholder="MH-01-XX-0000" /></div>
@@ -3157,7 +3342,7 @@ function renderHomeKids() {
             <div class="micro-label">${L('मुलांची नावे (संपादित करा)', 'CHILDREN PROFILES')}</div>
             <button class="btn btn-ghost btn-sm" onclick="navigate('settings')">${ICONS.edit}</button>
           </div>
-          <div style="font-weight:700;font-size:16px;margin-top:6px;">${L(state.profile.child1Mr, state.profile.child1En)} • ${L(state.profile.child2Mr, state.profile.child2En)}</div>
+          <div style="font-weight:700;font-size:16px;margin-top:6px;">${escHtml(L(state.profile.child1Mr, state.profile.child1En))} • ${escHtml(L(state.profile.child2Mr, state.profile.child2En))}</div>
         </div>
         <div class="card" style="display:flex;gap:8px;align-items:center;">
           <button class="btn btn-red btn-sm" style="flex:1;" onclick="openHomeModal('household')">- ${L('घरखर्च नोंदवा', 'Log Household')}</button>
@@ -3174,8 +3359,8 @@ function renderHomeKids() {
         ${state.feeReminders.map(f => `
           <div class="tx-row">
             <div>
-              <div style="font-weight:700;">${L(f.titleMr, f.titleEn)} (${f.childKey==='child1'?L(state.profile.child1Mr,state.profile.child1En):L(state.profile.child2Mr,state.profile.child2En)})</div>
-              <div style="font-size:12px;color:var(--text-muted);" class="num">${L('अंतिम तारीख', 'Due')}: ${f.dueDate}</div>
+              <div style="font-weight:700;">${escHtml(L(f.titleMr, f.titleEn))} (${escHtml(f.childKey==='child1'?L(state.profile.child1Mr,state.profile.child1En):L(state.profile.child2Mr,state.profile.child2En))})</div>
+              <div style="font-size:12px;color:var(--text-muted);" class="num">${L('अंतिम तारीख', 'Due')}: ${escHtml(f.dueDate)}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="num" style="font-weight:700;">${fmtINR(f.amount)}</span>
@@ -3191,7 +3376,7 @@ function renderHomeKids() {
           <div class="tx-row">
             <div>
               <div style="font-weight:600;">${escHtml(L(tx.noteMr, tx.noteEn))}</div>
-              <div style="font-size:12px;color:var(--text-muted);" class="num">${tx.date} • ${tx.homeGroup==='kids'?L('मुलांचे शिक्षण','Kids Education'):L('घरखर्च','Household')}</div>
+              <div style="font-size:12px;color:var(--text-muted);" class="num">${escHtml(tx.date)} • ${tx.homeGroup==='kids'?L('मुलांचे शिक्षण','Kids Education'):L('घरखर्च','Household')}</div>
             </div>
             <div class="num" style="font-weight:700;color:var(--red);">-${fmtINR(tx.amount)}</div>
           </div>
@@ -3251,8 +3436,8 @@ function openAddFeeReminderModal() {
     <div class="form-grid">
       <div class="field"><label>${L('मूल निवडा', 'Select Child')}</label>
         <select id="fr-child" class="input">
-          <option value="child1">${L(state.profile.child1Mr, state.profile.child1En)}</option>
-          <option value="child2">${L(state.profile.child2Mr, state.profile.child2En)}</option>
+          <option value="child1">${escHtml(L(state.profile.child1Mr, state.profile.child1En))}</option>
+          <option value="child2">${escHtml(L(state.profile.child2Mr, state.profile.child2En))}</option>
         </select>
       </div>
       <div class="field"><label>${L('फी तपशील', 'Fee Title')}</label><input id="fr-title" class="input" placeholder="${L('उदा. वार्षिक फी', 'e.g. Annual Fee')}" /></div>
@@ -3298,7 +3483,7 @@ function renderVault() {
                 ${parsedCsvRows.map((r, i) => `
                   <tr>
                     <td><input type="checkbox" checked onchange="parsedCsvRows[${i}].selected=this.checked" /></td>
-                    <td class="num">${r.date}</td>
+                    <td class="num">${escHtml(r.date)}</td>
                     <td>${escHtml(r.desc)}</td>
                     <td><span class="badge ${r.type==='in'?'badge-green':'badge-red'}">${r.type.toUpperCase()}</span></td>
                     <td>
@@ -3326,8 +3511,8 @@ function renderVault() {
         <div style="margin-top:12px;">
           ${state.vaultDocs.length === 0 ? `<p style="color:var(--text-muted);font-size:13px;">${L('अद्याप कोणतीही फाईल जोडलेली नाही.', 'No files uploaded yet.')}</p>` : state.vaultDocs.map(d => `
             <div class="tx-row">
-              <div><b>${escHtml(d.name)}</b> <span style="font-size:12px;color:var(--text-muted);" class="num">(${d.date})</span></div>
-              <a href="${d.dataUrl}" download="${d.name}" class="btn btn-outline btn-sm">${L('डाउनलोड', 'Download')}</a>
+              <div><b>${escHtml(d.name)}</b> <span style="font-size:12px;color:var(--text-muted);" class="num">(${escHtml(d.date)})</span></div>
+              <a href="${safeDocHref(d.dataUrl)}" download="${escHtml(d.name)}" class="btn btn-outline btn-sm">${L('डाउनलोड', 'Download')}</a>
             </div>
           `).join('')}
         </div>
@@ -3745,22 +3930,43 @@ function importAllUsersBackup(input) {
   r.onload = e => {
     try {
       const obj = JSON.parse(e.target.result);
-      if (obj.format !== 'pocket_munim_pro_master_v4' || !obj.registry || !obj.accounts) {
+      if (
+        !isPlainObject(obj) ||
+        obj.format !== 'pocket_munim_pro_master_v4' ||
+        !isPlainObject(obj.registry) ||
+        !Array.isArray(obj.registry.users) ||
+        obj.registry.users.length === 0 ||
+        !isPlainObject(obj.accounts)
+      ) {
         showToast(L('चुकीची मास्टर बॅकअप फाईल', 'Invalid Master Backup JSON'));
+        input.value = '';
+        return;
+      }
+      const validUsers = obj.registry.users.every(
+        u => isPlainObject(u) && typeof u.id === 'string' && /^\d{4}$/.test(String(u.pin || '')) && validateAccountBackupObject(obj.accounts[u.id])
+      );
+      if (!validUsers || !obj.registry.users.some(u => u.role === 'admin')) {
+        showToast(L('मास्टर बॅकअप मधील खाते डेटा अवैध आहे', 'Master backup contains invalid account data'));
+        input.value = '';
         return;
       }
       const activeLic = loadPersistedLicense(state.license);
       userRegistry = obj.registry;
       saveUserRegistry();
       userRegistry.users.forEach(u => {
-        const uData = Object.assign(createCleanUserState(u, 0), obj.accounts[u.id] || {}, { license: activeLic });
+        const def = u.role === 'admin' ? createDefaultState() : createCleanUserState(u, 0);
+        const uData = sanitizeAccountState(obj.accounts[u.id], def, u);
+        uData.license = activeLic;
         localStorage.setItem(getUserStorageKey(u.id), JSON.stringify(uData));
       });
+      parsedCsvRows = [];
       state = loadStateForUser(userRegistry.activeUserId);
       renderAll();
       showToast(L('सर्व वापरकर्ता खाती रिस्टोअर झाली!', 'All user accounts restored!'));
     } catch (err) {
       showToast(L('बॅकअप रिस्टोअर त्रुटी', 'Backup restore failed'));
+    } finally {
+      input.value = '';
     }
   };
   r.readAsText(f);
@@ -3820,7 +4026,7 @@ function renderSettings() {
           <button class="btn btn-red btn-sm" onclick="clearSampleData()">${L('नमुना डेटा काढा (Clear Sample Data)', 'Clear Sample Data')}</button>
         </div>
         <div style="margin-top:16px;text-align:right;">
-          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro v4.5 Ultra Pro</span>
+          <span style="font-size:11.5px;color:var(--text-muted);margin-right:12px;" class="num">${L('खाते / एकूण स्टोरेज', 'Account / Total Storage')}: ${getUserStorageKB(userRegistry.activeUserId)} KB / ${getStorageUsedKB()} KB (5,120 KB)</span><span id="dev-ver-tap" onclick="registerSecretTap()" style="font-size:11.5px;color:var(--text-muted);cursor:pointer;user-select:none;">Pocket Munim Pro ${APP_VERSION} Ultra Pro</span>
         </div>
       </div>
     </div>
@@ -3879,15 +4085,28 @@ function importJsonBackup(input) {
   r.onload = e => {
     try {
       const obj = JSON.parse(e.target.result);
+      if (!validateAccountBackupObject(obj)) {
+        showToast(L('अवैध बॅकअप फाईल! योग्य पॉकेट मुनीम JSON निवडा.', 'Invalid backup file! Structure check failed.'));
+        input.value = '';
+        return;
+      }
+      const meta = getActiveUserMeta();
+      const def = meta && meta.role === 'admin' ? createDefaultState() : createCleanUserState(meta, 0);
       const activeLic = Object.assign({}, state.license);
       const activePin = state.pin;
-      state = Object.assign(createDefaultState(), obj, { license: activeLic, pin: activePin });
+      const sanitized = sanitizeAccountState(obj, def, meta);
+      sanitized.license = activeLic;
+      sanitized.pin = activePin;
+      state = sanitized;
+      parsedCsvRows = [];
       if (saveState()) {
         renderAll();
         showToast(L('बॅकअप यशस्वीरित्या रिस्टोअर झाला!', 'Backup restored!'));
       }
     } catch (err) {
       showToast(L('चुकीची बॅकअप फाईल', 'Invalid JSON file'));
+    } finally {
+      input.value = '';
     }
   };
   r.readAsText(f);
@@ -4131,8 +4350,8 @@ function printClosingPdf(period, label) {
   sheet.innerHTML = `
     <div style="border-bottom:2px solid #0F172A;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
       <div>
-        <h1>${L(state.profile.bizMr, state.profile.bizEn)}</h1>
-        <div>${L(state.profile.shopMr, state.profile.shopEn)} • ${L(state.profile.homeMr, state.profile.homeEn)}</div>
+        <h1>${escHtml(L(state.profile.bizMr, state.profile.bizEn))}</h1>
+        <div>${escHtml(L(state.profile.shopMr, state.profile.shopEn))} • ${escHtml(L(state.profile.homeMr, state.profile.homeEn))}</div>
       </div>
       <div style="text-align:right;">
         <strong>${period==='day' ? L('दैनिक हिशोब बंद अहवाल', 'DAILY CLOSING REPORT') : L('मासिक हिशोब बंद अहवाल', 'MONTHLY CLOSING REPORT')}</strong><br/>
@@ -4168,7 +4387,7 @@ function printClosingPdf(period, label) {
     ${d.alerts.length > 0 ? `
       <h3 style="margin-top:16px;">${L('2. लक्ष देण्यासारख्या महत्त्वाच्या आर्थिक बाबी', '2. Critical Financial Attention Areas')}</h3>
       <ul>
-        ${d.alerts.map(a => `<li><strong>${a.title}:</strong> ${a.desc}</li>`).join('')}
+        ${d.alerts.map(a => `<li><strong>${escHtml(a.title)}:</strong> ${escHtml(a.desc)}</li>`).join('')}
       </ul>
     ` : ''}
 
@@ -4176,7 +4395,7 @@ function printClosingPdf(period, label) {
     <table>
       <thead><tr><th>${L('तारीख', 'Date')}</th><th>${L('तपशील', 'Description')}</th><th>${L('पद्धत', 'Mode')}</th><th>${L('प्रकार', 'Type')}</th><th>${L('रक्कम', 'Amount')}</th></tr></thead>
       <tbody>
-        ${d.txs.map(tx => `<tr><td>${tx.date}</td><td>${escHtml(L(tx.noteMr, tx.noteEn))}</td><td>${tx.mode||'Cash'}</td><td>${tx.type==='in'?'IN':'OUT'}</td><td>${fmtINR(tx.amount)}</td></tr>`).join('')}
+        ${d.txs.map(tx => `<tr><td>${escHtml(tx.date)}</td><td>${escHtml(L(tx.noteMr, tx.noteEn))}</td><td>${escHtml(tx.mode||'Cash')}</td><td>${tx.type==='in'?'IN':'OUT'}</td><td>${fmtINR(tx.amount)}</td></tr>`).join('')}
       </tbody>
     </table>
 
